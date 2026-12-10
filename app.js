@@ -71,7 +71,7 @@ const typeOf = (s) => (s.type || "").trim() || "No type yet";
 const byType = (a, b) => (a === "No type yet") - (b === "No type yet") || a.localeCompare(b);
 
 function card(s) {
-  const link = /^https?:///i.test(s.location || "");
+  const link = /^https?:\/\//i.test(s.location || "");
   return `<details class="skill" data-id="${esc(s.id)}"${openIds.has(s.id) ? " open" : ""}>
       <summary>${esc(s.name)}</summary>
       <div class="body">
