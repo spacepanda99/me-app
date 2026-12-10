@@ -30,16 +30,15 @@
   <div id="app" class="app" hidden>
     <header class="topbar">
       <div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"><span>Me App</span></div>
-      <nav class="tabs" role="tablist">
-        <button class="tab active" role="tab" aria-selected="true" data-tab="skills">Claude Skills</button>
-      </nav>
+      <nav id="tabs" class="tabs" role="tablist">
+        </nav>
       <button id="signout" class="btn btn-ghost" type="button">Sign out</button>
     </header>
 
-    <section id="tab-skills" class="panel" role="tabpanel">
+    <section class="panel" role="tabpanel">
       <div class="panel-head">
         <div>
-          <h2>Claude Skills</h2>
+          <h2 id="panel-title">Claude Skills</h2>
           <p class="muted" id="skill-count"></p>
         </div>
         <div class="panel-actions">
@@ -47,9 +46,10 @@
           <button id="add-skill" class="btn btn-primary" type="button">+ Add skill</button>
         </div>
       </div>
-      <div id="skills" class="skill-grid"></div>
+      <div id="types" class="chips" aria-label="Filter by type"></div>
+      <div id="skills"></div>
       <div id="skills-empty" class="empty" hidden>
-        <p><strong>No skills yet.</strong></p>
+        <p><strong id="empty-title">No skills yet.</strong></p>
         <p class="muted">Add the first one with the button above.</p>
       </div>
     </section>
@@ -60,8 +60,10 @@
     <form id="skill-form" method="dialog">
       <h3 id="dialog-title">Add skill</h3>
       <label>Name<input name="name" required maxlength="120" placeholder="e.g. ad-factory"></label>
+      <label>Type<input name="type" list="type-list" maxlength="60" placeholder="e.g. Video, Design, Money"></label>
+      <datalist id="type-list"></datalist>
       <label>What it does<input name="summary" maxlength="300" placeholder="One line"></label>
-      <label>Where it lives<input name="location" maxlength="300" placeholder="e.g. ~/.claude/skills/ad-factory"></label>
+      <label><span id="location-label">Where it lives</span><input name="location" maxlength="300"></label>
       <label>Tags<input name="tags" maxlength="200" placeholder="video, ads (comma separated)"></label>
       <label>Notes / instructions<textarea name="notes" rows="8" maxlength="20000"></textarea></label>
       <div class="dialog-actions">

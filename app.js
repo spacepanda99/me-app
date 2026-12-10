@@ -21,7 +21,12 @@ setPersistence(auth, browserLocalPersistence);
 
 const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
-let skills = [], unsub = null, editingId = null;
+let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = "skills", typeFilter = null;
+const BASE_TABS = [["skills", "Claude Skills"], ["work-from-home", "Work From Home"], ["web-design", "Web Design"], ["marketing", "Marketing"]];
+const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
+const isSkills = () => tab === "skills";
+const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
+const noun = () => (isSkills() ? "skill" : "item");
 
 function toast(text) { const t = $("toast"); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); }
 function show(which) { els.login.hidden = which !== "login"; els.app.hidden = which !== "app"; }
@@ -34,8 +39,8 @@ $("signin").addEventListener("click", async () => {
 $("signout").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, async (user) => {
-  if (unsub) { unsub(); unsub = null; }
-  if (!user) { skills = []; show("login"); return; }
+  unsubs.forEach((u) => u()); unsubs = [];
+  if (!user) { skills = []; items = []; customTabs = []; show("login"); return; }
   // The rules are the gate: a read that is refused means this is not the owner.
   try {
     const home = doc(db, "meapp", "main");
@@ -47,61 +52,103 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   show("app");
-  unsub = onSnapshot(query(collection(db, "meapp", "main", "skills"), orderBy("name")), (qs) => {
-    skills = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
-    render();
-  }, () => toast("Couldn't load skills."));
+  const fail = () => toast("Couldn't load. Check your connection.");
+  unsubs = [
+    onSnapshot(query(collection(db, "meapp", "main", "skills"), orderBy("name")), (qs) => { skills = qs.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail),
+    onSnapshot(query(collection(db, "meapp", "main", "items"), orderBy("name")), (qs) => { items = qs.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }, fail),
+    onSnapshot(doc(db, "meapp", "main"), (d) => { customTabs = d.data()?.tabs || []; renderTabs(); render(); }, fail)
+  ];
 });
 
-// ---- Claude Skills tab ----
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function render() {
-  const q = els.search.value.trim().toLowerCase();
-  const list = q ? skills.filter((s) => [s.name, s.summary, s.location, s.notes, (s.tags || []).join(" ")].join(" ").toLowerCase().includes(q)) : skills;
-  els.count.textContent = skills.length ? `${skills.length} skill${skills.length === 1 ? "" : "s"}${q ? `, ${list.length} shown` : ""}` : "";
-  els.empty.hidden = skills.length > 0;
-  els.grid.innerHTML = list.map((s) => `
-    <article class="skill" data-id="${esc(s.id)}" tabindex="0">
+function renderTabs() {
+  $("tabs").innerHTML = allTabs().map(([id, name]) => `<button class="tab${id === tab ? " active" : ""}" role="tab" aria-selected="${id === tab}" data-tab="${esc(id)}">${esc(name)}</button>`).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+}
+
+const typeOf = (s) => (s.type || "").trim() || "No type yet";
+const byType = (a, b) => (a === "No type yet") - (b === "No type yet") || a.localeCompare(b);
+
+function card(s) {
+  const link = /^https?:\/\//i.test(s.location || "");
+  return `<article class="skill" data-id="${esc(s.id)}" tabindex="0">
       <h4>${esc(s.name)}</h4>
       ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
-      ${s.location ? `<code>${esc(s.location)}</code>` : ""}
+      ${link ? `<a class="open" href="${esc(s.location)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>` : s.location ? `<code>${esc(s.location)}</code>` : ""}
       ${(s.tags || []).length ? `<div class="tags">${s.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
-    </article>`).join("") || (skills.length ? `<p class="muted">No skills match "${esc(q)}".</p>` : "");
+    </article>`;
+}
+
+function render() {
+  const all = here(), q = els.search.value.trim().toLowerCase();
+  const types = [...new Set(all.map(typeOf))].sort(byType);
+  if (typeFilter && !types.includes(typeFilter)) typeFilter = null;
+  const list = all.filter((s) => (!typeFilter || typeOf(s) === typeFilter) && (!q || [s.name, s.summary, s.type, s.location, s.notes, (s.tags || []).join(" ")].join(" ").toLowerCase().includes(q)));
+  $("panel-title").textContent = (allTabs().find(([id]) => id === tab) || ["", ""])[1];
+  els.count.textContent = all.length ? `${all.length} ${noun()}${all.length === 1 ? "" : "s"}${list.length < all.length ? `, ${list.length} shown` : ""}` : "";
+  els.empty.hidden = all.length > 0;
+  $("empty-title").textContent = `No ${noun()}s yet.`;
+  $("add-skill").textContent = `+ Add ${noun()}`;
+  els.search.placeholder = `Search ${noun()}s`;
+  $("types").innerHTML = types.length > 1 ? [null, ...types].map((t) => `<button type="button" class="chip${t === typeFilter ? " active" : ""}" data-type="${esc(t ?? "")}">${t ? `${esc(t)} <b>${all.filter((s) => typeOf(s) === t).length}</b>` : "All"}</button>`).join("") : "";
+  $("type-list").innerHTML = types.filter((t) => t !== "No type yet").map((t) => `<option value="${esc(t)}">`).join("");
+  const grouped = types.length > 1 || (types[0] && types[0] !== "No type yet");
+  els.grid.innerHTML = types.map((t) => {
+    const g = list.filter((s) => typeOf(s) === t);
+    return g.length ? `<div class="group">${grouped ? `<h3>${esc(t)}</h3>` : ""}<div class="skill-grid">${g.map(card).join("")}</div></div>` : "";
+  }).join("") || (all.length ? `<p class="muted">Nothing matches.</p>` : "");
 }
 els.search.addEventListener("input", render);
+$("types").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { typeFilter = c.dataset.type || null; render(); } });
+$("tabs").addEventListener("click", async (e) => {
+  const b = e.target.closest(".tab");
+  if (!b) return;
+  if (b.hasAttribute("data-add")) {
+    const name = (prompt("Name of the new tab") || "").trim().slice(0, 40);
+    if (!name) return;
+    const id = "tab-" + Date.now().toString(36);
+    try { await updateDoc(doc(db, "meapp", "main"), { tabs: [...customTabs, { id, name }] }); tab = id; } catch { return toast("Couldn't add the tab."); }
+  } else tab = b.dataset.tab;
+  typeFilter = null; els.search.value = ""; renderTabs(); render();
+});
 
-function openDialog(skill) {
-  editingId = skill ? skill.id : null;
-  $("dialog-title").textContent = skill ? "Edit skill" : "Add skill";
-  $("delete-skill").hidden = !skill;
+function openDialog(entry) {
+  editingId = entry ? entry.id : null;
+  $("dialog-title").textContent = `${entry ? "Edit" : "Add"} ${noun()}`;
+  $("delete-skill").hidden = !entry;
+  $("location-label").textContent = isSkills() ? "Where it lives" : "Link";
   const f = els.form.elements;
-  f.name.value = skill?.name || ""; f.summary.value = skill?.summary || ""; f.location.value = skill?.location || "";
-  f.tags.value = (skill?.tags || []).join(", "); f.notes.value = skill?.notes || "";
+  f.name.value = entry?.name || ""; f.type.value = entry?.type || typeFilter?.replace("No type yet", "") || ""; f.summary.value = entry?.summary || ""; f.location.value = entry?.location || "";
+  f.tags.value = (entry?.tags || []).join(", "); f.notes.value = entry?.notes || "";
   els.dialog.showModal(); f.name.focus();
 }
+const openFrom = (e) => { if (e.target.closest("a")) return; const c = e.target.closest(".skill"); if (c) openDialog(here().find((s) => s.id === c.dataset.id)); };
 $("add-skill").addEventListener("click", () => openDialog(null));
-els.grid.addEventListener("click", (e) => { const c = e.target.closest(".skill"); if (c) openDialog(skills.find((s) => s.id === c.dataset.id)); });
-els.grid.addEventListener("keydown", (e) => { if (e.key === "Enter") { const c = e.target.closest(".skill"); if (c) openDialog(skills.find((s) => s.id === c.dataset.id)); } });
+els.grid.addEventListener("click", openFrom);
+els.grid.addEventListener("keydown", (e) => { if (e.key === "Enter") openFrom(e); });
 $("cancel-skill").addEventListener("click", () => els.dialog.close());
 
+const pathFor = () => ["meapp", "main", isSkills() ? "skills" : "items"];
 els.form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = els.form.elements;
-  const data = { name: f.name.value.trim(), summary: f.summary.value.trim(), location: f.location.value.trim(), notes: f.notes.value, tags: f.tags.value.split(",").map((t) => t.trim()).filter(Boolean), updatedAt: serverTimestamp() };
+  const data = { name: f.name.value.trim(), type: f.type.value.trim(), summary: f.summary.value.trim(), location: f.location.value.trim(), notes: f.notes.value, tags: f.tags.value.split(",").map((t) => t.trim()).filter(Boolean), updatedAt: serverTimestamp() };
+  if (!isSkills()) data.tab = tab;
   if (!data.name) return;
   try {
-    if (editingId) await updateDoc(doc(db, "meapp", "main", "skills", editingId), data);
-    else await addDoc(collection(db, "meapp", "main", "skills"), { ...data, createdAt: serverTimestamp() });
+    if (editingId) await updateDoc(doc(db, ...pathFor(), editingId), data);
+    else await addDoc(collection(db, ...pathFor()), { ...data, createdAt: serverTimestamp() });
     els.dialog.close(); toast("Saved");
   } catch { toast("Couldn't save. Try again."); }
 });
 
 $("delete-skill").addEventListener("click", async () => {
-  if (!editingId || !confirm("Delete this skill? This can't be undone.")) return;
-  try { await deleteDoc(doc(db, "meapp", "main", "skills", editingId)); els.dialog.close(); toast("Deleted"); }
+  if (!editingId || !confirm(`Delete this ${noun()}? This can't be undone.`)) return;
+  try { await deleteDoc(doc(db, ...pathFor(), editingId)); els.dialog.close(); toast("Deleted"); }
   catch { toast("Couldn't delete."); }
 });
+
+renderTabs();
 
 // Installable app: register the service worker.
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

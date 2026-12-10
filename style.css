@@ -70,3 +70,20 @@ dialog textarea { resize: vertical; font-family: ui-monospace, Consolas, monospa
   .panel { padding: 20px 14px 40px; }
   .panel-actions, .panel-actions input { width: 100%; }
 }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.chips:empty { display: none; }
+.chip { font: inherit; font-size: 13px; font-weight: 600; background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+.chip.active { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.chip b { font-weight: 600; opacity: .65; margin-left: 3px; }
+.group + .group { margin-top: 28px; }
+.group h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 10px; }
+.tab-add { opacity: .75; }
+.open { color: var(--brand); font-weight: 600; font-size: 13px; text-decoration: none; justify-self: start; }
+.open:hover { text-decoration: underline; }
+.chip:focus-visible, .open:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .tabs { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .tab { white-space: nowrap; }
+  #signout { margin-left: auto; }
+}
