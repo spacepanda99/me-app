@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Me App</title>
+<meta name="theme-color" content="#1f2a24">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Signed out -->
+  <main id="login" class="login" hidden>
+    <div class="login-card">
+      <img src="icons/icon-192.png" alt="" class="login-avatar" width="96" height="96">
+      <h1>Me App</h1>
+      <p class="muted">Private. Sign in to continue.</p>
+      <button id="signin" class="btn btn-google" type="button">
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+        Sign in with Google
+      </button>
+      <p id="login-msg" class="login-msg" role="alert"></p>
+    </div>
+  </main>
+
+  <!-- Signed in -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"><span>Me App</span></div>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="skills">Claude Skills</button>
+      </nav>
+      <button id="signout" class="btn btn-ghost" type="button">Sign out</button>
+    </header>
+
+    <section id="tab-skills" class="panel" role="tabpanel">
+      <div class="panel-head">
+        <div>
+          <h2>Claude Skills</h2>
+          <p class="muted" id="skill-count"></p>
+        </div>
+        <div class="panel-actions">
+          <input id="search" type="search" placeholder="Search skills" aria-label="Search skills">
+          <button id="add-skill" class="btn btn-primary" type="button">+ Add skill</button>
+        </div>
+      </div>
+      <div id="skills" class="skill-grid"></div>
+      <div id="skills-empty" class="empty" hidden>
+        <p><strong>No skills yet.</strong></p>
+        <p class="muted">Add the first one with the button above.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add / edit skill -->
+  <dialog id="skill-dialog">
+    <form id="skill-form" method="dialog">
+      <h3 id="dialog-title">Add skill</h3>
+      <label>Name<input name="name" required maxlength="120" placeholder="e.g. ad-factory"></label>
+      <label>What it does<input name="summary" maxlength="300" placeholder="One line"></label>
+      <label>Where it lives<input name="location" maxlength="300" placeholder="e.g. ~/.claude/skills/ad-factory"></label>
+      <label>Tags<input name="tags" maxlength="200" placeholder="video, ads (comma separated)"></label>
+      <label>Notes / instructions<textarea name="notes" rows="8" maxlength="20000"></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" id="delete-skill" class="btn btn-danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-skill" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
