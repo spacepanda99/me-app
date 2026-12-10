@@ -4,6 +4,7 @@
 // signs in sees nothing and is signed straight back out.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Public web config (not a secret: access is enforced by the rules).
@@ -17,16 +18,17 @@ const app = initializeApp({
 });
 const auth = getAuth(app);
 const db = getFirestore(app);
+const askVault = httpsCallable(getFunctions(app, "us-central1"), "askVault", { timeout: 120000 });
 setPersistence(auth, browserLocalPersistence);
 
 const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
 let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = "skills", typeFilter = null;
 const openIds = new Set();
-const BASE_TABS = [["skills", "Claude Skills"], ["work-from-home", "Work From Home"], ["web-design", "Web Design"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
+const BASE_TABS = [["skills", "Claude Skills"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
-const AI_TABS = ["skills", "ai-coding", "ai-video", "ai-video-editing", "ai-money"];
+const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
 let lastAi = "skills";
 const isSkills = () => tab === "skills";
 const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
@@ -44,7 +46,7 @@ $("signout").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, async (user) => {
   unsubs.forEach((u) => u()); unsubs = [];
-  if (!user) { skills = []; items = []; customTabs = []; show("login"); return; }
+  if (!user) { showAnswer(""); els.search.value = ""; skills = []; items = []; customTabs = []; show("login"); return; }
   // The rules are the gate: a read that is refused means this is not the owner.
   try {
     const home = doc(db, "meapp", "main");
@@ -93,7 +95,8 @@ function card(s) {
 }
 
 function render() {
-  const all = here(), q = els.search.value.trim().toLowerCase();
+  // A question that has been asked stops filtering the list under its answer.
+  const all = here(), typed = els.search.value.trim(), q = typed === asked ? "" : typed.toLowerCase();
   const types = [...new Set(all.map(typeOf))].sort(byType);
   if (typeFilter && !types.includes(typeFilter)) typeFilter = null;
   const list = all.filter((s) => (!typeFilter || typeOf(s) === typeFilter) && (!q || [s.name, s.summary, s.type, s.location, s.notes, (s.tags || []).join(" ")].join(" ").toLowerCase().includes(q)));
@@ -102,7 +105,6 @@ function render() {
   els.empty.hidden = all.length > 0;
   $("empty-title").textContent = `No ${noun()}s yet.`;
   $("add-skill").textContent = `+ Add ${noun()}`;
-  els.search.placeholder = `Search ${noun()}s`;
   $("types").innerHTML = types.length > 1 ? [null, ...types].map((t) => `<button type="button" class="chip${t === typeFilter ? " active" : ""}" data-type="${esc(t ?? "")}">${t ? `${esc(t)} <b>${all.filter((s) => typeOf(s) === t).length}</b>` : "All"}</button>`).join("") : "";
   $("type-list").innerHTML = types.filter((t) => t !== "No type yet").map((t) => `<option value="${esc(t)}">`).join("");
   const grouped = types.length > 1 || (types[0] && types[0] !== "No type yet");
@@ -112,6 +114,29 @@ function render() {
   }).join("") || (all.length ? `<p class="muted">Nothing matches.</p>` : "");
 }
 els.search.addEventListener("input", render);
+
+// Typing filters this tab; Ask sends the question to Sonnet over every note (paid, so only on submit).
+let asked = "";
+const answer = $("answer");
+function showAnswer(html) { answer.hidden = !html; answer.innerHTML = html && `${html}<button type="button" class="btn btn-ghost" data-close>Close</button>`; }
+$("ask-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const question = els.search.value.trim();
+  if (!question || $("ask").disabled) return;
+  asked = question; render();
+  $("ask").disabled = true;
+  showAnswer('<p class="muted">Reading your notes…</p>');
+  try {
+    const { data } = await askVault({ question });
+    const link = (s) => (/^https?:\/\//i.test(s.url) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>` : esc(s.name));
+    showAnswer(`<p>${esc(data.answer)}</p>${data.sources.length ? `<ul>${data.sources.map((s) => `<li>[${s.n}] ${link(s)}</li>`).join("")}</ul>` : ""}`);
+  } catch (err) {
+    const known = ["functions/resource-exhausted", "functions/permission-denied"].includes(err.code);
+    showAnswer(`<p>${esc(known ? err.message : "Couldn't get an answer. Asking may not be switched on yet.")}</p>`);
+  }
+  $("ask").disabled = false;
+});
+answer.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) showAnswer(""); });
 $("types").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { typeFilter = c.dataset.type || null; render(); } });
 async function pickTab(e) {
   const b = e.target.closest(".tab");

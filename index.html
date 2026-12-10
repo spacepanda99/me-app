@@ -35,6 +35,14 @@
       <button id="signout" class="btn btn-ghost" type="button">Sign out</button>
     </header>
 
+    <div class="searchbar">
+      <form id="ask-form">
+        <input id="search" type="search" maxlength="500" placeholder="Search, or ask a question" aria-label="Search, or ask a question about your notes">
+        <button id="ask" class="btn btn-primary" type="submit">Ask</button>
+      </form>
+      <div id="answer" class="answer" aria-live="polite" hidden></div>
+    </div>
+
     <section class="panel" role="tabpanel">
       <nav id="subtabs" class="tabs subtabs" role="tablist" aria-label="AI"></nav>
       <div class="panel-head">
@@ -43,7 +51,6 @@
           <p class="muted" id="skill-count"></p>
         </div>
         <div class="panel-actions">
-          <input id="search" type="search" placeholder="Search skills" aria-label="Search skills">
           <button id="add-skill" class="btn btn-primary" type="button">+ Add skill</button>
         </div>
       </div>

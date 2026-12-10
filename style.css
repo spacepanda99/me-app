@@ -98,3 +98,11 @@ dialog textarea { resize: vertical; font-family: ui-monospace, Consolas, monospa
 .subtabs { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .subtabs[hidden] { display: none; }
 @media (max-width: 640px) { .subtabs { order: 0; flex: none; } }
+
+.searchbar { max-width: 1100px; margin: 0 auto; padding: 18px 20px 0; }
+.searchbar form { display: flex; gap: 10px; }
+.searchbar input { flex: 1; min-width: 0; }
+.answer { margin-top: 12px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.answer[hidden] { display: none; }
+.answer p { white-space: pre-wrap; margin-bottom: 10px; }
+.answer ul { margin: 0 0 12px; padding-left: 0; list-style: none; }
