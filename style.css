@@ -95,3 +95,6 @@ dialog textarea { resize: vertical; font-family: ui-monospace, Consolas, monospa
   .tab { white-space: nowrap; }
   #signout { margin-left: auto; }
 }
+.subtabs { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.subtabs[hidden] { display: none; }
+@media (max-width: 640px) { .subtabs { order: 0; flex: none; } }

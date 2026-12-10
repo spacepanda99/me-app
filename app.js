@@ -25,6 +25,9 @@ let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab
 const openIds = new Set();
 const BASE_TABS = [["skills", "Claude Skills"], ["work-from-home", "Work From Home"], ["web-design", "Web Design"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
+// The AI tabs sit together under one top-level "AI" link.
+const AI_TABS = ["skills", "ai-coding", "ai-video", "ai-video-editing", "ai-money"];
+let lastAi = "skills";
 const isSkills = () => tab === "skills";
 const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
 const noun = () => (isSkills() ? "skill" : "item");
@@ -64,7 +67,12 @@ onAuthStateChanged(auth, async (user) => {
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function renderTabs() {
-  $("tabs").innerHTML = allTabs().map(([id, name]) => `<button class="tab${id === tab ? " active" : ""}" role="tab" aria-selected="${id === tab}" data-tab="${esc(id)}">${esc(name)}</button>`).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+  const all = allTabs(), inAi = AI_TABS.includes(tab);
+  if (inAi) lastAi = tab;
+  const btn = (id, name, on, cls = "tab") => `<button class="${cls}${on ? " active" : ""}" role="tab" aria-selected="${on}" data-tab="${esc(id)}">${esc(name)}</button>`;
+  $("tabs").innerHTML = btn(lastAi, "AI", inAi) + all.filter(([id]) => !AI_TABS.includes(id)).map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+  $("subtabs").hidden = !inAi;
+  $("subtabs").innerHTML = inAi ? AI_TABS.map((id) => btn(id, all.find((t) => t[0] === id)[1], id === tab, "tab sub")).join("") : "";
 }
 
 const typeOf = (s) => (s.type || "").trim() || "No type yet";
@@ -105,7 +113,7 @@ function render() {
 }
 els.search.addEventListener("input", render);
 $("types").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { typeFilter = c.dataset.type || null; render(); } });
-$("tabs").addEventListener("click", async (e) => {
+async function pickTab(e) {
   const b = e.target.closest(".tab");
   if (!b) return;
   if (b.hasAttribute("data-add")) {
@@ -115,7 +123,9 @@ $("tabs").addEventListener("click", async (e) => {
     try { await updateDoc(doc(db, "meapp", "main"), { tabs: [...customTabs, { id, name }] }); tab = id; } catch { return toast("Couldn't add the tab."); }
   } else tab = b.dataset.tab;
   typeFilter = null; els.search.value = ""; renderTabs(); render();
-});
+}
+$("tabs").addEventListener("click", pickTab);
+$("subtabs").addEventListener("click", pickTab);
 
 function openDialog(entry) {
   editingId = entry ? entry.id : null;
