@@ -4,7 +4,6 @@
 // signs in sees nothing and is signed straight back out.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Public web config (not a secret: access is enforced by the rules).
@@ -18,7 +17,16 @@ const app = initializeApp({
 });
 const auth = getAuth(app);
 const db = getFirestore(app);
-const askVault = httpsCallable(getFunctions(app, "us-central1"), "askVault", { timeout: 120000 });
+// The owner's PC answers: it picks the question up and writes the answer back.
+async function askVault(question) {
+  const ref = await addDoc(collection(db, "meapp", "main", "asks"), { question, status: "new", createdAt: serverTimestamp() });
+  return new Promise((resolve, reject) => {
+    let stop = () => {};
+    const end = (fn, value) => { clearTimeout(timer); stop(); deleteDoc(ref).catch(() => {}); fn(value); };
+    const timer = setTimeout(() => end(reject, new Error("No answer yet. The PC that answers may be off.")), 170000);
+    stop = onSnapshot(ref, (d) => { const x = d.data(); if (x?.status !== "done") return; x.error ? end(reject, new Error(x.error)) : end(resolve, x); }, () => end(reject, new Error("Couldn't get an answer. Try again.")));
+  });
+}
 setPersistence(auth, browserLocalPersistence);
 
 const $ = (id) => document.getElementById(id);
@@ -80,11 +88,41 @@ function renderTabs() {
 const typeOf = (s) => (s.type || "").trim() || "No type yet";
 const byType = (a, b) => (a === "No type yet") - (b === "No type yet") || a.localeCompare(b);
 
+// An example GIF per skill, fetched only when its card is opened.
+const examples = new Map();
+function example(id) {
+  const x = examples.get(id);
+  return x?.gif ? `<figure class="example"><img src="${esc(x.gif)}" alt="${esc(x.caption || "Example")}"><figcaption>${esc(x.caption || "")}</figcaption></figure>` : "";
+}
+async function loadExample(id) {
+  if (!isSkills() || examples.has(id)) return;
+  examples.set(id, null);
+  try { const d = await getDoc(doc(db, "meapp", "main", "examples", id)); examples.set(id, d.exists() ? d.data() : null); render(); }
+  catch { examples.delete(id); }
+}
+
+// Tapping a title copies a line Claude can act on when pasted.
+const VAULT = { "ai-coding": "AI Coding", "ai-video": "AI Video", "ai-video-editing": "AI Video Editing", "ai-money": "AI Money Making", "web-design": "Web Design", marketing: "Marketing", "work-from-home": "Work From Home", eco: "Eco", wellness: "Wellness", golf: "Golf", "tv-movies": "TV & Movies", downloading: "Downloading", osint: "OSINT" };
+function reference(s) {
+  if (isSkills()) return `Claude skill "${s.name}"${s.location ? ` (${s.location})` : ""}`;
+  if (/^\d{15,}$/.test(s.id) && VAULT[s.tab]) return `Obsidian note "${s.name}" (G:\\My Drive\\AI-Vault\\${VAULT[s.tab]}\\${s.id} *.md)`;
+  return `From my Me app: "${s.name}"${s.location ? ` ${s.location}` : ""}`;
+}
+async function copyFrom(e) {
+  const a = e.target.closest(".copy");
+  if (!a) return;
+  e.preventDefault(); // copy only; the rest of the row still opens the card
+  const s = here().find((x) => x.id === a.closest(".skill").dataset.id);
+  try { await navigator.clipboard.writeText(reference(s)); toast("Copied. Paste it into Claude."); }
+  catch { toast("Couldn't copy."); }
+}
+
 function card(s) {
   const link = /^https?:\/\//i.test(s.location || "");
   return `<details class="skill" data-id="${esc(s.id)}"${openIds.has(s.id) ? " open" : ""}>
-      <summary>${esc(s.name)}</summary>
+      <summary><a href="#" class="copy" title="Copy for Claude">${esc(s.name)} <span aria-hidden="true">⧉</span></a></summary>
       <div class="body">
+        ${isSkills() ? example(s.id) : ""}
         ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
         ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ""}
         ${(s.tags || []).length ? `<div class="tags">${s.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
@@ -127,12 +165,11 @@ $("ask-form").addEventListener("submit", async (e) => {
   $("ask").disabled = true;
   showAnswer('<p class="muted">Reading your notes…</p>');
   try {
-    const { data } = await askVault({ question });
+    const data = await askVault(question);
     const link = (s) => (/^https?:\/\//i.test(s.url) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>` : esc(s.name));
     showAnswer(`<p>${esc(data.answer)}</p>${data.sources.length ? `<ul>${data.sources.map((s) => `<li>[${s.n}] ${link(s)}</li>`).join("")}</ul>` : ""}`);
   } catch (err) {
-    const known = ["functions/resource-exhausted", "functions/permission-denied"].includes(err.code);
-    showAnswer(`<p>${esc(known ? err.message : "Couldn't get an answer. Asking may not be switched on yet.")}</p>`);
+    showAnswer(`<p>${esc(err.message)}</p>`);
   }
   $("ask").disabled = false;
 });
@@ -165,8 +202,9 @@ function openDialog(entry) {
 const openFrom = (e) => { const c = e.target.closest(".edit")?.closest(".skill"); if (c) openDialog(here().find((s) => s.id === c.dataset.id)); };
 $("add-skill").addEventListener("click", () => openDialog(null));
 els.grid.addEventListener("click", openFrom);
+els.grid.addEventListener("click", copyFrom);
 // Remember what is expanded, so a live update does not snap it shut.
-els.grid.addEventListener("toggle", (e) => { const d = e.target; if (d.open) openIds.add(d.dataset.id); else openIds.delete(d.dataset.id); }, true);
+els.grid.addEventListener("toggle", (e) => { const d = e.target; if (d.open) { openIds.add(d.dataset.id); loadExample(d.dataset.id); } else openIds.delete(d.dataset.id); }, true);
 $("cancel-skill").addEventListener("click", () => els.dialog.close());
 
 const pathFor = () => ["meapp", "main", isSkills() ? "skills" : "items"];

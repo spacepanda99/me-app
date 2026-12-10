@@ -106,3 +106,9 @@ dialog textarea { resize: vertical; font-family: ui-monospace, Consolas, monospa
 .answer[hidden] { display: none; }
 .answer p { white-space: pre-wrap; margin-bottom: 10px; }
 .answer ul { margin: 0 0 12px; padding-left: 0; list-style: none; }
+.copy { color: inherit; text-decoration: none; }
+.copy span { color: var(--muted); font-size: 13px; }
+.copy:hover { text-decoration: underline; }
+.example { margin: 0 0 12px; }
+.example img { display: block; width: 100%; max-width: 480px; border-radius: 10px; border: 1px solid var(--line); }
+.example figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
