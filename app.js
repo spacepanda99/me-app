@@ -22,7 +22,8 @@ setPersistence(auth, browserLocalPersistence);
 const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
 let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = "skills", typeFilter = null;
-const BASE_TABS = [["skills", "Claude Skills"], ["work-from-home", "Work From Home"], ["web-design", "Web Design"], ["marketing", "Marketing"]];
+const openIds = new Set();
+const BASE_TABS = [["skills", "Claude Skills"], ["work-from-home", "Work From Home"], ["web-design", "Web Design"], ["marketing", "Marketing"], ["eco", "Eco"], ["ai-coding", "AI Coding"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 const isSkills = () => tab === "skills";
 const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
@@ -70,13 +71,17 @@ const typeOf = (s) => (s.type || "").trim() || "No type yet";
 const byType = (a, b) => (a === "No type yet") - (b === "No type yet") || a.localeCompare(b);
 
 function card(s) {
-  const link = /^https?:\/\//i.test(s.location || "");
-  return `<article class="skill" data-id="${esc(s.id)}" tabindex="0">
-      <h4>${esc(s.name)}</h4>
-      ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
-      ${link ? `<a class="open" href="${esc(s.location)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>` : s.location ? `<code>${esc(s.location)}</code>` : ""}
-      ${(s.tags || []).length ? `<div class="tags">${s.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
-    </article>`;
+  const link = /^https?:///i.test(s.location || "");
+  return `<details class="skill" data-id="${esc(s.id)}"${openIds.has(s.id) ? " open" : ""}>
+      <summary>${esc(s.name)}</summary>
+      <div class="body">
+        ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
+        ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ""}
+        ${(s.tags || []).length ? `<div class="tags">${s.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+        ${!link && s.location ? `<code>${esc(s.location)}</code>` : ""}
+        <div class="row">${link ? `<a class="open" href="${esc(s.location)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>` : ""}<button type="button" class="edit">Edit</button></div>
+      </div>
+    </details>`;
 }
 
 function render() {
@@ -122,10 +127,11 @@ function openDialog(entry) {
   f.tags.value = (entry?.tags || []).join(", "); f.notes.value = entry?.notes || "";
   els.dialog.showModal(); f.name.focus();
 }
-const openFrom = (e) => { if (e.target.closest("a")) return; const c = e.target.closest(".skill"); if (c) openDialog(here().find((s) => s.id === c.dataset.id)); };
+const openFrom = (e) => { const c = e.target.closest(".edit")?.closest(".skill"); if (c) openDialog(here().find((s) => s.id === c.dataset.id)); };
 $("add-skill").addEventListener("click", () => openDialog(null));
 els.grid.addEventListener("click", openFrom);
-els.grid.addEventListener("keydown", (e) => { if (e.key === "Enter") openFrom(e); });
+// Remember what is expanded, so a live update does not snap it shut.
+els.grid.addEventListener("toggle", (e) => { const d = e.target; if (d.open) openIds.add(d.dataset.id); else openIds.delete(d.dataset.id); }, true);
 $("cancel-skill").addEventListener("click", () => els.dialog.close());
 
 const pathFor = () => ["meapp", "main", isSkills() ? "skills" : "items"];
