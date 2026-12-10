@@ -167,4 +167,17 @@ $("delete-skill").addEventListener("click", async () => {
 renderTabs();
 
 // Installable app: register the service worker.
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  const sw = navigator.serviceWorker;
+  // A new version takes over: reload once to show it (never while a form is open).
+  let had = !!sw.controller, stale = false;
+  const refresh = () => { if (stale && !els.dialog.open) { stale = false; location.reload(); } };
+  sw.addEventListener("controllerchange", () => { if (had) { stale = true; refresh(); } had = true; });
+  els.dialog.addEventListener("close", refresh);
+  // Look for one at start and every time the app comes back to the front.
+  sw.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    const check = () => reg.update().catch(() => {});
+    check();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  }).catch(() => {});
+}
