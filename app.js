@@ -33,11 +33,13 @@ const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
 let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = "skills", typeFilter = null;
 const openIds = new Set();
-const BASE_TABS = [["skills", "Claude Skills"], ["cash-machines", "Cash Machines"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
+const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"], ["mm-clipping", "Clipping"], ["mm-etsy", "Etsy Products"], ["mm-hail", "Hail Roofs"], ["mm-opening", "Opening Soon"], ["mm-truckers", "New Truckers"], ["mm-complaints", "Complaint Miner"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
 const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
-let lastAi = "skills";
+// So do the money ideas, each on its own tab.
+const MONEY_TABS = ["mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints"];
+let lastAi = "skills", lastMoney = MONEY_TABS[0];
 const isSkills = () => tab === "skills";
 const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
 const noun = () => (isSkills() ? "skill" : "item");
@@ -77,12 +79,15 @@ onAuthStateChanged(auth, async (user) => {
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function renderTabs() {
-  const all = allTabs(), inAi = AI_TABS.includes(tab);
+  const all = allTabs(), inAi = AI_TABS.includes(tab), inMoney = MONEY_TABS.includes(tab);
   if (inAi) lastAi = tab;
+  if (inMoney) lastMoney = tab;
+  const group = inAi ? AI_TABS : inMoney ? MONEY_TABS : null;
   const btn = (id, name, on, cls = "tab") => `<button class="${cls}${on ? " active" : ""}" role="tab" aria-selected="${on}" data-tab="${esc(id)}">${esc(name)}</button>`;
-  $("tabs").innerHTML = btn(lastAi, "AI", inAi) + all.filter(([id]) => !AI_TABS.includes(id)).map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
-  $("subtabs").hidden = !inAi;
-  $("subtabs").innerHTML = inAi ? AI_TABS.map((id) => btn(id, all.find((t) => t[0] === id)[1], id === tab, "tab sub")).join("") : "";
+  $("tabs").innerHTML = btn(lastAi, "AI", inAi) + btn(lastMoney, "Money Machines", inMoney) + all.filter(([id]) => !AI_TABS.includes(id) && !MONEY_TABS.includes(id)).map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+  $("subtabs").hidden = !group;
+  $("subtabs").setAttribute("aria-label", inMoney ? "Money Machines" : "AI");
+  $("subtabs").innerHTML = group ? group.map((id) => btn(id, all.find((t) => t[0] === id)[1], id === tab, "tab sub")).join("") : "";
 }
 
 const typeOf = (s) => (s.type || "").trim() || "No type yet";
