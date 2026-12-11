@@ -9,7 +9,21 @@ const money = (n) => "$" + (Number(n) || 0).toLocaleString("en-US", { minimumFra
 const count = (n) => (Number(n) || 0).toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const safeUrl = (u) => (/^https:\/\//i.test(u || "") ? u : "");
 const when = (t) => t?.toMillis?.() ?? Date.now(); // a write not yet confirmed is "now"
-const DAY = 86400000, SUBMIT_MS = 30 * 60000;
+const DAY = 86400000;
+// What each platform asks for once a clip is posted. "minutes" is a hard submit window.
+const PLATFORMS = {
+  contentrewards: { name: "Content Rewards", host: "contentrewards.com", home: "https://contentrewards.com/", minutes: 30 },
+  ssemble: { name: "Ssemble", host: "ssemble.com", home: "https://www.ssemble.com/clip-rewards", tip: "It needs 1,000 views to earn." },
+  vyro: { name: "Vyro", host: "vyro.com", home: "https://vyro.com/", tip: "Submit right away. Most campaigns need 5,000 views." },
+  clipster: { name: "Clipster", host: "clipster.com", home: "https://www.clipster.com/", tip: "Keep the post up for 30 days." },
+  clippingnet: { name: "CLIPPING.net", host: "clipping.net", home: "https://clipping.net/" }
+};
+const platformOf = (c) => {
+  if (c?.platform) return PLATFORMS[c.platform];
+  let h = "";
+  try { h = new URL(c?.page).hostname; } catch { return undefined; }
+  return Object.values(PLATFORMS).find((p) => h === p.host || h.endsWith("." + p.host));
+};
 
 export function startClipping(db, toast) {
   const campaigns = collection(db, "meapp", "main", "clipCampaigns"), clips = collection(db, "meapp", "main", "clips");
@@ -38,7 +52,7 @@ export function startClipping(db, toast) {
 
   function campaignCard(c) {
     const busy = c.status === "queued" || c.status === "working";
-    const facts = [c.rate && `${money(c.rate)} per 1,000 views`, c.budgetLeft != null && `${money(c.budgetLeft)} budget left`, c.minPayout && `pays from ${money(c.minPayout)}`, (c.minSec || c.maxSec) && `${c.minSec || "?"}–${c.maxSec || "?"} s`, c.tags].filter(Boolean);
+    const facts = [platformOf(c)?.name, c.rate && `${money(c.rate)} per 1,000 views`, c.budgetLeft != null && `${money(c.budgetLeft)} budget left`, c.minPayout && `pays from ${money(c.minPayout)}`, (c.minSec || c.maxSec) && `${c.minSec || "?"}–${c.maxSec || "?"} s`, c.tags].filter(Boolean);
     const state = { queued: "Waiting for the PC", working: c.note || "Working", done: c.note, error: c.note, stopped: c.note, read: "Reading the campaign page" }[c.status] || "";
     return `<article class="clip-campaign">
       <div class="clip-line"><h4>${esc(c.name)}</h4>${safeUrl(c.page) ? `<a class="open" href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">Campaign page</a>` : ""}</div>
@@ -58,14 +72,17 @@ export function startClipping(db, toast) {
       ${k.why ? `<p class="muted">${esc(k.why)}</p>` : ""}${k.check ? `<p class="clip-check">Check: ${esc(k.check)}</p>` : ""}
       <div class="row"><button type="button" class="btn btn-primary" data-act="approve">Post it</button><button type="button" class="btn btn-ghost" data-act="skip">Skip</button></div></div></article>`;
     if (k.status === "approved") return `<article class="clip">${video}<div class="clip-body">${head}
-      <div class="row">${safeUrl(k.url) ? `<a class="btn btn-ghost" href="${esc(k.url)}">Download</a>` : ""}<button type="button" class="btn btn-ghost" data-act="caption">Copy caption</button></div>
+      <div class="row">${safeUrl(k.url) && navigator.canShare ? `<button type="button" class="btn btn-primary" data-act="share">Share to an app</button>` : ""}${safeUrl(k.url) ? `<a class="btn btn-ghost" href="${esc(k.url)}">Download</a>` : ""}<button type="button" class="btn btn-ghost" data-act="caption">Copy caption</button></div>
       <p class="muted">Post it on your account, then paste the post's link here.</p>
       <div class="clip-form"><input type="url" name="postUrl" placeholder="https://…" aria-label="Link to your post"><button type="button" class="btn btn-primary" data-act="posted">I posted it</button></div>
       <button type="button" class="edit" data-act="skip">Skip it</button></div></article>`;
-    const left = Math.ceil((when(k.postedAt) + SUBMIT_MS - Date.now()) / 60000);
+    const c = list.find((x) => x.id === k.campaignId), p = platformOf(c);
+    const where = p?.name || "the campaign's platform", page = safeUrl(c?.page) || p?.home || "";
+    const left = p?.minutes ? Math.ceil((when(k.postedAt) + p.minutes * 60000 - Date.now()) / 60000) : 0;
+    const due = !p?.minutes ? `Submit on ${where}. ${p?.tip || ""}` : left > 0 ? `Submit on ${where} within ${left} min` : `The ${p.minutes}-minute submit window has passed`;
     return `<article class="clip">${video}<div class="clip-body">${head}
-      <p class="clip-check">${left > 0 ? `Submit on Content Rewards within ${left} min` : "The 30-minute submit window has passed"}</p>
-      <div class="row"><button type="button" class="btn btn-ghost" data-act="link">Copy post link</button><button type="button" class="btn btn-primary" data-act="submitted">I submitted it</button></div></div></article>`;
+      <p class="clip-check">${esc(due)}</p>
+      <div class="row">${page ? `<a class="btn btn-primary" href="${esc(page)}" target="_blank" rel="noopener noreferrer" data-act="link">Copy link and open ${esc(p?.name || "campaign")}</a>` : `<button type="button" class="btn btn-ghost" data-act="link">Copy post link</button>`}<button type="button" class="btn btn-ghost" data-act="submitted">I submitted it</button></div></div></article>`;
   }
 
   function postedRow(k) {
@@ -118,6 +135,7 @@ export function startClipping(db, toast) {
     if (act === "approve") return save(ref, { status: "approved" });
     if (act === "skip") return save(ref, { status: "skipped" });
     if (act === "caption" || act === "link") { try { await navigator.clipboard.writeText(act === "caption" ? k.title : k.postUrl); toast("Copied"); } catch { toast("Couldn't copy."); } return; }
+    if (act === "share") return share(k);
     if (act === "posted") {
       const url = e.target.closest(".clip-form").querySelector("input").value.trim();
       if (!safeUrl(url)) return toast("Paste the post's https link first.");
@@ -125,6 +143,23 @@ export function startClipping(db, toast) {
       return save(ref, { status: "posted", postUrl: url, postedAt: serverTimestamp() });
     }
     if (act === "submitted") return save(ref, { status: "submitted", submittedAt: serverTimestamp() });
+  }
+  // Hands the video straight to TikTok, Instagram or YouTube, caption on the clipboard.
+  let ready = null; // the last file fetched, in case the share needs a second tap
+  async function share(k) {
+    try {
+      navigator.clipboard.writeText(k.title).catch(() => {});
+      if (ready?.id !== k.id) {
+        toast("Getting the video");
+        const blob = await (await fetch(k.url)).blob();
+        ready = { id: k.id, file: new File([blob], "clip.mp4", { type: "video/mp4" }) };
+      }
+      if (!navigator.canShare({ files: [ready.file] })) return toast("This device can't share files. Use Download.");
+      await navigator.share({ files: [ready.file], text: k.title });
+    } catch (e) {
+      if (e.name === "NotAllowedError") toast("Ready. Tap Share again.");
+      else if (e.name !== "AbortError") toast("Couldn't share. Use Download.");
+    }
   }
   function onChange(e) {
     const el = e.target;
@@ -140,7 +175,7 @@ export function startClipping(db, toast) {
     $("campaign-title").textContent = c ? "Edit campaign" : "Add campaign";
     $("delete-campaign").hidden = !c;
     const f = form.elements;
-    for (const k of ["name", "page", "footage", "rules", "tags", ...NUMBERS]) f[k].value = c?.[k] ?? "";
+    for (const k of ["name", "platform", "page", "footage", "rules", "tags", ...NUMBERS]) f[k].value = c?.[k] ?? "";
     f.framing.value = c?.framing || "center"; f.clips.value = c?.clips || 3;
     dialog.showModal(); f.name.focus();
   }
@@ -148,14 +183,15 @@ export function startClipping(db, toast) {
     e.preventDefault();
     const f = form.elements;
     const data = { framing: f.framing.value, clips: Number(f.clips.value) || 3 };
-    for (const k of ["name", "page", "footage", "rules", "tags"]) data[k] = f[k].value.trim();
+    for (const k of ["name", "platform", "page", "footage", "rules", "tags"]) data[k] = f[k].value.trim();
     for (const k of NUMBERS) data[k] = f[k].value === "" ? null : Number(f[k].value);
     if (!data.name || !data.footage) return;
     // A pasted page and no numbers yet: the PC reads them off the page.
     if (data.rules && data.rate == null) data.status = "read";
     try {
       if (editing) await updateDoc(doc(campaigns, editing), data);
-      else await addDoc(campaigns, { status: "", note: "", ...data, createdAt: serverTimestamp() });
+      // A new campaign is cut without another press: now, or once the page is read.
+      else await addDoc(campaigns, { status: "queued", autoMake: !!data.status, note: "", ...data, createdAt: serverTimestamp() });
       dialog.close(); toast("Saved");
     } catch { toast("Couldn't save. Try again."); }
   }

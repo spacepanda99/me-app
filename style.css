@@ -139,4 +139,8 @@ a.btn { text-decoration: none; }
 .clip-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
 .clip-hint { margin: -6px 0 0; font-size: 13px; }
 .btn:disabled { opacity: .5; cursor: default; }
+.clip-platforms { margin-top: 16px; }
+.clip-platforms summary { cursor: pointer; font-weight: 600; }
+.clip-platforms ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.clip-platforms li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; }
 @media (max-width: 640px) { .clip-posted { grid-template-columns: 1fr 1fr; } .clip-posted .clip-line, .clip-posted .open { grid-column: 1 / -1; } .clip-fields { grid-template-columns: 1fr 1fr; } .clip video { width: 100%; max-width: 260px; margin: 0 auto; } }

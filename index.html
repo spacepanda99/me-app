@@ -79,6 +79,16 @@
         <div><strong id="stat-earned">$0</strong><span>earned</span></div>
         <div><strong id="stat-hold">0</strong><span>awaiting payment</span></div>
       </div>
+      <details class="clip-platforms">
+        <summary>Clipping platforms</summary>
+        <ul>
+          <li><a class="open" href="https://contentrewards.com/c/discover/clipping" target="_blank" rel="noopener noreferrer">Content Rewards</a><span class="muted">Start here. Submit within 30 minutes of posting. Joining a campaign is on their site.</span></li>
+          <li><a class="open" href="https://www.ssemble.com/clip-rewards" target="_blank" rel="noopener noreferrer">Ssemble Clip Rewards</a><span class="muted">A clip needs 1,000 views to earn; paid 5 days after posting; $10 minimum payout through Stripe.</span></li>
+          <li><a class="open" href="https://vyro.com/" target="_blank" rel="noopener noreferrer">Vyro</a><span class="muted">Most campaigns need 5,000 views per post; $25 minimum withdrawal, once a week, through Whop.</span></li>
+          <li><a class="open" href="https://www.clipster.com/" target="_blank" rel="noopener noreferrer">Clipster</a><span class="muted">Posts must stay up 30 days, on an account that fits the campaign's niche.</span></li>
+          <li><a class="open" href="https://clipping.net/" target="_blank" rel="noopener noreferrer">CLIPPING.net</a><span class="muted">Terms not checked: the site blocks automated visits. Read them before joining.</span></li>
+        </ul>
+      </details>
       <div class="group"><h3>Waiting for you</h3><div id="clip-waiting" class="skill-grid"></div></div>
       <div class="group"><h3>Campaigns, best first</h3><div id="clip-campaigns" class="skill-grid"></div></div>
       <div class="group"><h3>Posted</h3><div id="clip-posted" class="skill-grid"></div></div>
@@ -90,10 +100,11 @@
     <form id="campaign-form" method="dialog">
       <h3 id="campaign-title">Add campaign</h3>
       <label>Name<input name="name" required maxlength="120"></label>
+      <label>Platform<select name="platform"><option value="">Work it out from the page link</option><option value="contentrewards">Content Rewards</option><option value="ssemble">Ssemble Clip Rewards</option><option value="vyro">Vyro</option><option value="clipster">Clipster</option><option value="clippingnet">CLIPPING.net</option><option value="other">Other</option></select></label>
       <label>Footage<input name="footage" required maxlength="500" placeholder="Drive video link, or a file name in Drive &gt; Clip footage"></label>
       <label>Campaign page link<input name="page" type="url" maxlength="500"></label>
       <label>Rules (paste the whole campaign page)<textarea name="rules" rows="6" maxlength="8000"></textarea></label>
-      <p class="muted clip-hint">Leave the numbers blank and your PC reads them from the pasted page.</p>
+      <p class="muted clip-hint">Leave the numbers blank and your PC reads them from the pasted page. A new campaign starts cutting clips on its own.</p>
       <div class="clip-fields">
         <label>$ per 1,000 views<input name="rate" type="number" min="0" step="any"></label>
         <label>Budget left $<input name="budgetLeft" type="number" min="0" step="any"></label>
