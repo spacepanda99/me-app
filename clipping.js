@@ -1,6 +1,7 @@
 // The Clipping tab: campaigns the owner adds, clips the PC cuts from their
 // footage (ProfilePilot repo, scripts/meapp-clip-worker.cjs), and the approve,
-// post and submit steps. Posting and submitting are done by hand.
+// post and submit steps. "Post it" hands the finished video to the phone's
+// share sheet in one tap; submitting the link is done by hand.
 import { doc, collection, onSnapshot, addDoc, updateDoc, setDoc, deleteDoc, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
@@ -70,7 +71,7 @@ export function startClipping(db, toast) {
     const head = `<div class="clip-line"><h4>${esc(k.hook || "Clip")}</h4><span class="muted">${esc(k.campaign)} · ${esc(k.seconds)} s</span></div><p>${esc(k.title)}</p>`;
     if (k.status === "ready") return `<article class="clip">${video}<div class="clip-body">${head}
       ${k.why ? `<p class="muted">${esc(k.why)}</p>` : ""}${k.check ? `<p class="clip-check">Check: ${esc(k.check)}</p>` : ""}
-      <div class="row"><button type="button" class="btn btn-primary" data-act="approve">Post it</button><button type="button" class="btn btn-ghost" data-act="skip">Skip</button></div></div></article>`;
+      <div class="row"><button type="button" class="btn btn-primary" data-act="post">Post it</button><button type="button" class="btn btn-ghost" data-act="skip">Skip</button></div></div></article>`;
     if (k.status === "approved") return `<article class="clip">${video}<div class="clip-body">${head}
       <div class="row">${safeUrl(k.url) && navigator.canShare ? `<button type="button" class="btn btn-primary" data-act="share">Share to an app</button>` : ""}${safeUrl(k.url) ? `<a class="btn btn-ghost" href="${esc(k.url)}">Download</a>` : ""}<button type="button" class="btn btn-ghost" data-act="caption">Copy caption</button></div>
       <p class="muted">Post it on your account, then paste the post's link here.</p>
@@ -105,6 +106,7 @@ export function startClipping(db, toast) {
     $("stat-views").textContent = count(posted.filter((k) => Date.now() - when(k.postedAt) < 7 * DAY).reduce((n, k) => n + (k.views || 0), 0));
     $("stat-earned").textContent = money(posted.reduce((n, k) => n + (k.earned || 0), 0));
     $("stat-hold").textContent = posted.filter((k) => !k.earned).length;
+    waiting.filter((k) => k.status !== "posted").slice(0, 6).forEach(load);
     // Keep what's being typed: leave a list alone while one of its boxes has focus.
     const typing = (id) => $(id).contains(document.activeElement) && document.activeElement.tagName === "INPUT";
     if (!typing("clip-waiting")) fill($("clip-waiting"), waiting.map((k) => [k.id, clipCard(k)]), "Nothing waiting. Press Make clips on a campaign.");
@@ -132,7 +134,8 @@ export function startClipping(db, toast) {
     if (c && act === "make") return save(doc(campaigns, id), { status: "queued", note: "" });
     if (!k) return;
     const ref = doc(clips, id);
-    if (act === "approve") return save(ref, { status: "approved" });
+    // Share first: the phone only allows it straight from the tap.
+    if (act === "post") { if (navigator.canShare) await share(k); return save(ref, { status: "approved" }); }
     if (act === "skip") return save(ref, { status: "skipped" });
     if (act === "caption" || act === "link") { try { await navigator.clipboard.writeText(act === "caption" ? k.title : k.postUrl); toast("Copied"); } catch { toast("Couldn't copy."); } return; }
     if (act === "share") return share(k);
@@ -145,17 +148,26 @@ export function startClipping(db, toast) {
     if (act === "submitted") return save(ref, { status: "submitted", submittedAt: serverTimestamp() });
   }
   // Hands the video straight to TikTok, Instagram or YouTube, caption on the clipboard.
-  let ready = null; // the last file fetched, in case the share needs a second tap
+  // Videos are fetched as their cards appear, so one tap can share them.
+  const files = new Map(), loading = new Map();
+  function load(k) {
+    if (!navigator.canShare || !safeUrl(k.url) || files.has(k.id)) return Promise.resolve();
+    if (!loading.has(k.id)) {
+      loading.set(k.id, fetch(k.url)
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then((blob) => files.set(k.id, new File([blob], "clip.mp4", { type: "video/mp4" })))
+        .finally(() => loading.delete(k.id)));
+      loading.get(k.id).catch(() => {});
+    }
+    return loading.get(k.id);
+  }
   async function share(k) {
     try {
       navigator.clipboard.writeText(k.title).catch(() => {});
-      if (ready?.id !== k.id) {
-        toast("Getting the video");
-        const blob = await (await fetch(k.url)).blob();
-        ready = { id: k.id, file: new File([blob], "clip.mp4", { type: "video/mp4" }) };
-      }
-      if (!navigator.canShare({ files: [ready.file] })) return toast("This device can't share files. Use Download.");
-      await navigator.share({ files: [ready.file], text: k.title });
+      if (!files.has(k.id)) { toast("Getting the video"); await load(k); }
+      const file = files.get(k.id);
+      if (!file || !navigator.canShare({ files: [file] })) return toast("This device can't share files. Use Download.");
+      await navigator.share({ files: [file], text: k.title });
     } catch (e) {
       if (e.name === "NotAllowedError") toast("Ready. Tap Share again.");
       else if (e.name !== "AbortError") toast("Couldn't share. Use Download.");
@@ -176,7 +188,7 @@ export function startClipping(db, toast) {
     $("delete-campaign").hidden = !c;
     const f = form.elements;
     for (const k of ["name", "platform", "page", "footage", "rules", "tags", ...NUMBERS]) f[k].value = c?.[k] ?? "";
-    f.framing.value = c?.framing || "center"; f.clips.value = c?.clips || 3;
+    f.framing.value = c?.framing && c.framing !== "center" ? c.framing : "auto"; f.clips.value = c?.clips || 3;
     dialog.showModal(); f.name.focus();
   }
   async function onSubmit(e) {

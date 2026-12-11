@@ -1,6 +1,6 @@
 // Network first, so a new version shows up straight away; the cached copy is only for when you're offline.
 // Only this app's own files are cached, never Firebase or Google traffic.
-const CACHE = "meapp-v13";
+const CACHE = "meapp-v14";
 const SHELL = ["./", "index.html", "app.js", "clipping.js", "style.css", "manifest.json", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
