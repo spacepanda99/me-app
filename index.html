@@ -61,7 +61,57 @@
         <p class="muted">Add the first one with the button above.</p>
       </div>
     </section>
+
+    <!-- The Clipping tab (clipping.js) -->
+    <section id="clipping" class="panel" role="tabpanel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Clipping</h2>
+          <p id="clip-state" class="clip-state off"></p>
+        </div>
+        <div class="panel-actions">
+          <button id="clip-pause" class="btn btn-ghost" type="button" data-act="pause">Pause all</button>
+          <button class="btn btn-primary" type="button" data-act="add">+ Add campaign</button>
+        </div>
+      </div>
+      <div class="clip-stats">
+        <div><strong id="stat-views">0</strong><span>views, posts from the last 7 days</span></div>
+        <div><strong id="stat-earned">$0</strong><span>earned</span></div>
+        <div><strong id="stat-hold">0</strong><span>awaiting payment</span></div>
+      </div>
+      <div class="group"><h3>Waiting for you</h3><div id="clip-waiting" class="skill-grid"></div></div>
+      <div class="group"><h3>Campaigns, best first</h3><div id="clip-campaigns" class="skill-grid"></div></div>
+      <div class="group"><h3>Posted</h3><div id="clip-posted" class="skill-grid"></div></div>
+    </section>
   </div>
+
+  <!-- Add / edit campaign -->
+  <dialog id="campaign-dialog">
+    <form id="campaign-form" method="dialog">
+      <h3 id="campaign-title">Add campaign</h3>
+      <label>Name<input name="name" required maxlength="120"></label>
+      <label>Footage<input name="footage" required maxlength="500" placeholder="Drive video link, or a file name in Drive &gt; Clip footage"></label>
+      <label>Campaign page link<input name="page" type="url" maxlength="500"></label>
+      <label>Rules (paste the whole campaign page)<textarea name="rules" rows="6" maxlength="8000"></textarea></label>
+      <p class="muted clip-hint">Leave the numbers blank and your PC reads them from the pasted page.</p>
+      <div class="clip-fields">
+        <label>$ per 1,000 views<input name="rate" type="number" min="0" step="any"></label>
+        <label>Budget left $<input name="budgetLeft" type="number" min="0" step="any"></label>
+        <label>Minimum payout $<input name="minPayout" type="number" min="0" step="any"></label>
+        <label>Shortest (s)<input name="minSec" type="number" min="5" max="90"></label>
+        <label>Longest (s)<input name="maxSec" type="number" min="10" max="180"></label>
+        <label>Clips per run<input name="clips" type="number" min="1" max="5"></label>
+      </div>
+      <label>Required tags or caption text<input name="tags" maxlength="300"></label>
+      <label>Framing<select name="framing"><option value="center">Crop to the middle</option><option value="left">Crop to the left</option><option value="right">Crop to the right</option><option value="fit">Whole picture over a blur</option></select></label>
+      <div class="dialog-actions">
+        <button type="button" id="delete-campaign" class="btn btn-danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-campaign" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Add / edit skill -->
   <dialog id="skill-dialog">

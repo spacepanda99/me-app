@@ -5,6 +5,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { startClipping } from "./clipping.js";
 
 // Public web config (not a secret: access is enforced by the rules).
 const app = initializeApp({
@@ -56,6 +57,7 @@ $("signout").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, async (user) => {
   unsubs.forEach((u) => u()); unsubs = [];
+  if (stopClipping) { stopClipping(); stopClipping = null; }
   if (!user) { showAnswer(""); els.search.value = ""; skills = []; items = []; customTabs = []; show("login"); return; }
   // The rules are the gate: a read that is refused means this is not the owner.
   try {
@@ -137,7 +139,18 @@ function card(s) {
     </details>`;
 }
 
+// The Clipping tab has its own view in place of the list.
+let stopClipping = null;
 function render() {
+  const clipping = tab === "mm-clipping" && !els.app.hidden;
+  document.querySelector(".panel").hidden = clipping;
+  $("clipping").hidden = !clipping;
+  if (clipping) {
+    $("clipping").prepend($("subtabs"));
+    stopClipping ||= startClipping(db, toast);
+    return;
+  }
+  document.querySelector(".panel").prepend($("subtabs"));
   // A question that has been asked stops filtering the list under its answer.
   const all = here(), typed = els.search.value.trim(), q = typed === asked ? "" : typed.toLowerCase();
   const types = [...new Set(all.map(typeOf))].sort(byType);
@@ -239,9 +252,9 @@ if ("serviceWorker" in navigator) {
   const sw = navigator.serviceWorker;
   // A new version takes over: reload once to show it (never while a form is open).
   let had = !!sw.controller, stale = false;
-  const refresh = () => { if (stale && !els.dialog.open) { stale = false; location.reload(); } };
+  const refresh = () => { if (stale && !document.querySelector("dialog[open]")) { stale = false; location.reload(); } };
   sw.addEventListener("controllerchange", () => { if (had) { stale = true; refresh(); } had = true; });
-  els.dialog.addEventListener("close", refresh);
+  document.querySelectorAll("dialog").forEach((d) => d.addEventListener("close", refresh));
   // Look for one at start and every time the app comes back to the front.
   sw.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     const check = () => reg.update().catch(() => {});

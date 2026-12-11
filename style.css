@@ -112,3 +112,31 @@ dialog textarea { resize: vertical; font-family: ui-monospace, Consolas, monospa
 .example { margin: 0 0 12px; }
 .example img { display: block; width: 100%; max-width: 480px; border-radius: 10px; border: 1px solid var(--line); }
 .example figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+/* Clipping tab */
+select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; }
+a.btn { text-decoration: none; }
+.clip-state { color: var(--brand); font-weight: 600; font-size: 14px; }
+.clip-state.off, .clip-bad { color: var(--danger); }
+#clipping .group { margin-top: 28px; }
+.clip-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.clip-stats div, .clip, .clip-campaign, .clip-posted { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.clip-stats div { padding: 12px 14px; display: grid; }
+.clip-stats strong { font-size: 22px; }
+.clip-stats span { font-size: 12px; color: var(--muted); }
+.clip { display: flex; flex-wrap: wrap; gap: 16px; padding: 14px; }
+.clip video { width: 180px; max-width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 10px; }
+.clip-body { flex: 1; min-width: 220px; display: grid; gap: 10px; align-content: start; }
+.clip-campaign, .clip-posted { padding: 14px 16px; display: grid; gap: 10px; }
+.clip-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; overflow-wrap: anywhere; }
+.clip-line h4 { margin: 0; font-size: 15px; }
+#clipping p { margin: 0; font-size: 14px; max-width: 75ch; overflow-wrap: anywhere; }
+.clip-check { font-weight: 600; }
+.clip-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.clip-form input { flex: 1; min-width: 180px; width: auto; }
+.clip-posted { grid-template-columns: 1fr auto 110px 110px; align-items: center; }
+.clip-posted label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+.clip-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+.clip-hint { margin: -6px 0 0; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 640px) { .clip-posted { grid-template-columns: 1fr 1fr; } .clip-posted .clip-line, .clip-posted .open { grid-column: 1 / -1; } .clip-fields { grid-template-columns: 1fr 1fr; } .clip video { width: 100%; max-width: 260px; margin: 0 auto; } }
