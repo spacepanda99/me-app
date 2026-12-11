@@ -6,6 +6,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { startClipping } from "./clipping.js";
+import { startTrends } from "./trends.js";
 
 // Public web config (not a secret: access is enforced by the rules).
 const app = initializeApp({
@@ -58,6 +59,7 @@ $("signout").addEventListener("click", () => signOut(auth));
 onAuthStateChanged(auth, async (user) => {
   unsubs.forEach((u) => u()); unsubs = [];
   if (stopClipping) { stopClipping(); stopClipping = null; }
+  if (stopTrends) { stopTrends(); stopTrends = null; }
   if (!user) { showAnswer(""); els.search.value = ""; skills = []; items = []; customTabs = []; show("login"); return; }
   // The rules are the gate: a read that is refused means this is not the owner.
   try {
@@ -140,8 +142,11 @@ function card(s) {
 }
 
 // The Clipping tab has its own view in place of the list.
-let stopClipping = null;
+let stopClipping = null, stopTrends = null;
 function render() {
+  const trends = tab === "trends" && !els.app.hidden;
+  $("trends").hidden = !trends;
+  if (trends) { document.querySelector(".panel").hidden = true; $("clipping").hidden = true; stopTrends ||= startTrends(db); return; }
   const clipping = tab === "mm-clipping" && !els.app.hidden;
   document.querySelector(".panel").hidden = clipping;
   $("clipping").hidden = !clipping;
