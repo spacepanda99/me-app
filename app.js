@@ -33,7 +33,7 @@ const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
 let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = "skills", typeFilter = null;
 const openIds = new Set();
-const BASE_TABS = [["skills", "Claude Skills"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
+const BASE_TABS = [["skills", "Claude Skills"], ["cash-machines", "Cash Machines"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
 const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
