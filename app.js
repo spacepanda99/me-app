@@ -33,7 +33,7 @@ setPersistence(auth, browserLocalPersistence);
 
 const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
-let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = "skills", typeFilter = null;
+let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = localStorage.getItem("meapp-tab") || "digital", typeFilter = null;
 const openIds = new Set();
 const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"], ["mm-clipping", "Clipping"], ["mm-etsy", "Etsy Products"], ["mm-hail", "Hail Roofs"], ["mm-opening", "Opening Soon"], ["mm-truckers", "New Truckers"], ["mm-complaints", "Complaint Miner"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"], ["trends", "Trends"], ["digital", "Digital products"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
@@ -42,6 +42,10 @@ const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-edit
 // So do the money ideas, each on its own tab.
 const MONEY_TABS = ["digital", "mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints"];
 let lastAi = "skills", lastMoney = MONEY_TABS[0];
+// Rebuilding the tab rows resets their sideways scroll on a phone, so remember it and put it back.
+const scrollAt = { tabs: 0, subtabs: 0 };
+for (const id of ["tabs", "subtabs"]) $(id).addEventListener("scroll", (e) => { scrollAt[id] = e.target.scrollLeft; }, { passive: true });
+const keepScroll = () => { const put = () => { for (const id of ["tabs", "subtabs"]) $(id).scrollLeft = scrollAt[id]; }; put(); requestAnimationFrame(put); };
 const isSkills = () => tab === "skills";
 const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
 const noun = () => (isSkills() ? "skill" : "item");
@@ -93,6 +97,7 @@ function renderTabs() {
   $("subtabs").hidden = !group;
   $("subtabs").setAttribute("aria-label", inMoney ? "Cash Machines" : "AI");
   $("subtabs").innerHTML = group ? group.map((id) => btn(id, all.find((t) => t[0] === id)[1], id === tab, "tab sub")).join("") : "";
+  keepScroll();
 }
 
 const typeOf = (s) => (s.type || "").trim() || "No type yet";
@@ -147,19 +152,19 @@ let stopClipping = null, stopTrends = null;
 function render() {
   const digital = tab === "digital" && !els.app.hidden;
   $("digital").hidden = !digital;
-  if (digital) { document.querySelector(".panel").hidden = true; $("clipping").hidden = true; $("trends").hidden = true; return; }
+  if (digital) { $("digital").prepend($("subtabs")); keepScroll(); document.querySelector(".panel").hidden = true; $("clipping").hidden = true; $("trends").hidden = true; return; }
   const trends = tab === "trends" && !els.app.hidden;
   $("trends").hidden = !trends;
-  if (trends) { document.querySelector(".panel").hidden = true; $("clipping").hidden = true; stopTrends ||= startTrends(db); return; }
+  if (trends) { $("trends").prepend($("subtabs")); keepScroll(); document.querySelector(".panel").hidden = true; $("clipping").hidden = true; stopTrends ||= startTrends(db); return; }
   const clipping = tab === "mm-clipping" && !els.app.hidden;
   document.querySelector(".panel").hidden = clipping;
   $("clipping").hidden = !clipping;
   if (clipping) {
-    $("clipping").prepend($("subtabs"));
+    $("clipping").prepend($("subtabs")); keepScroll();
     stopClipping ||= startClipping(db, toast);
     return;
   }
-  document.querySelector(".panel").prepend($("subtabs"));
+  document.querySelector(".panel").prepend($("subtabs")); keepScroll();
   // A question that has been asked stops filtering the list under its answer.
   const all = here(), typed = els.search.value.trim(), q = typed === asked ? "" : typed.toLowerCase();
   const types = [...new Set(all.map(typeOf))].sort(byType);
@@ -211,6 +216,7 @@ async function pickTab(e) {
     const id = "tab-" + Date.now().toString(36);
     try { await updateDoc(doc(db, "meapp", "main"), { tabs: [...customTabs, { id, name }] }); tab = id; } catch { return toast("Couldn't add the tab."); }
   } else tab = b.dataset.tab;
+  localStorage.setItem("meapp-tab", tab);
   typeFilter = null; els.search.value = ""; renderTabs(); render();
 }
 $("tabs").addEventListener("click", pickTab);
