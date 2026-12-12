@@ -35,7 +35,7 @@ const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
 let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = "skills", typeFilter = null;
 const openIds = new Set();
-const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"], ["mm-clipping", "Clipping"], ["mm-etsy", "Etsy Products"], ["mm-hail", "Hail Roofs"], ["mm-opening", "Opening Soon"], ["mm-truckers", "New Truckers"], ["mm-complaints", "Complaint Miner"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"], ["trends", "Trends"]];
+const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"], ["mm-clipping", "Clipping"], ["mm-etsy", "Etsy Products"], ["mm-hail", "Hail Roofs"], ["mm-opening", "Opening Soon"], ["mm-truckers", "New Truckers"], ["mm-complaints", "Complaint Miner"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"], ["trends", "Trends"], ["digital", "Digital products"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
 const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
@@ -144,6 +144,9 @@ function card(s) {
 // The Clipping tab has its own view in place of the list.
 let stopClipping = null, stopTrends = null;
 function render() {
+  const digital = tab === "digital" && !els.app.hidden;
+  $("digital").hidden = !digital;
+  if (digital) { document.querySelector(".panel").hidden = true; $("clipping").hidden = true; $("trends").hidden = true; return; }
   const trends = tab === "trends" && !els.app.hidden;
   $("trends").hidden = !trends;
   if (trends) { document.querySelector(".panel").hidden = true; $("clipping").hidden = true; stopTrends ||= startTrends(db); return; }
