@@ -40,7 +40,7 @@ const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
 const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
 // So do the money ideas, each on its own tab.
-const MONEY_TABS = ["mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints"];
+const MONEY_TABS = ["digital", "mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints"];
 let lastAi = "skills", lastMoney = MONEY_TABS[0];
 const isSkills = () => tab === "skills";
 const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
@@ -88,8 +88,8 @@ function renderTabs() {
   if (inMoney) lastMoney = tab;
   const group = inAi ? AI_TABS : inMoney ? MONEY_TABS : null;
   const btn = (id, name, on, cls = "tab") => `<button class="${cls}${on ? " active" : ""}" role="tab" aria-selected="${on}" data-tab="${esc(id)}">${esc(name)}</button>`;
-  const rest = all.filter(([id]) => !AI_TABS.includes(id) && !MONEY_TABS.includes(id) && id !== "digital");
-  $("tabs").innerHTML = btn("digital", "Digital products", tab === "digital") + btn(lastMoney, "Cash Machines", inMoney) + btn(lastAi, "AI", inAi) + rest.map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+  const rest = all.filter(([id]) => !AI_TABS.includes(id) && !MONEY_TABS.includes(id));
+  $("tabs").innerHTML = btn(lastMoney, "Cash Machines", inMoney) + btn(lastAi, "AI", inAi) + rest.map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
   $("subtabs").hidden = !group;
   $("subtabs").setAttribute("aria-label", inMoney ? "Cash Machines" : "AI");
   $("subtabs").innerHTML = group ? group.map((id) => btn(id, all.find((t) => t[0] === id)[1], id === tab, "tab sub")).join("") : "";
