@@ -54,6 +54,21 @@
           <button id="add-skill" class="btn btn-primary" type="button">+ Add skill</button>
         </div>
       </div>
+      <!-- Marketing tab only: the winning Meta ads finder (metaads.js) -->
+      <div id="meta-ads" class="meta" hidden>
+        <h3>Find winning Meta ads</h3>
+        <p class="muted">An ad still running after months is making its owner money. Search the free Meta Ad Library for active ads that started a while ago, then save the best ones here to copy with small changes.</p>
+        <form id="meta-form" class="meta-form">
+          <label>Keyword<input name="q" required maxlength="100" placeholder="e.g. dog food, roofing, planner"></label>
+          <label>Country<select name="country"><option value="US">United States</option><option value="GB">UK (shows reach)</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="ALL">All countries</option></select></label>
+          <label>Running at least<select name="months"><option value="1">1 month</option><option value="2">2 months</option><option value="3" selected>3 months</option><option value="6">6 months</option></select></label>
+          <label>Type<select name="media"><option value="all">All ads</option><option value="video">Video</option><option value="image">Image</option></select></label>
+          <button class="btn btn-primary" type="submit">Search Ad Library ↗</button>
+        </form>
+        <div id="meta-recent" class="chips" aria-label="Recent searches"></div>
+        <div class="panel-head meta-head"><div><h3>Winners you saved</h3><p class="muted">Longest running first.</p></div><div class="panel-actions"><button id="meta-add" class="btn btn-ghost" type="button">+ Save a winner</button></div></div>
+        <div id="meta-list" class="skill-grid"></div>
+      </div>
       <div id="types" class="chips" aria-label="Filter by type"></div>
       <div id="skills"></div>
       <div id="skills-empty" class="empty" hidden>
@@ -153,6 +168,28 @@
         <button type="button" id="delete-campaign" class="btn btn-danger" hidden>Delete</button>
         <span class="spacer"></span>
         <button type="button" id="cancel-campaign" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Save / edit a winning Meta ad -->
+  <dialog id="meta-dialog">
+    <form id="meta-ad-form" method="dialog">
+      <h3 id="meta-title">Save a winner</h3>
+      <label>Brand<input name="brand" required maxlength="120"></label>
+      <label>Ad link<input name="link" type="url" maxlength="500" placeholder="The ad's Ad Library link (tap See ad details, then copy)"></label>
+      <div class="clip-fields">
+        <label>Started running<input name="started" type="date" required></label>
+        <label>Status<select name="stopped"><option value="">Still running</option><option value="yes">Stopped</option></select></label>
+      </div>
+      <label>Hook (first line or first 3 seconds)<textarea name="hook" rows="2" maxlength="1000"></textarea></label>
+      <label>Why it works, and my version<textarea name="notes" rows="5" maxlength="5000"></textarea></label>
+      <label>Found with keyword<input name="keyword" maxlength="100"></label>
+      <div class="dialog-actions">
+        <button type="button" id="meta-delete" class="btn btn-danger" hidden>Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="meta-cancel" class="btn btn-ghost">Cancel</button>
         <button type="submit" class="btn btn-primary">Save</button>
       </div>
     </form>

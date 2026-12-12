@@ -7,6 +7,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signO
 import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { startClipping } from "./clipping.js";
 import { startTrends } from "./trends.js";
+import { startMetaAds } from "./metaads.js";
 
 // Public web config (not a secret: access is enforced by the rules).
 const app = initializeApp({
@@ -64,6 +65,7 @@ onAuthStateChanged(auth, async (user) => {
   unsubs.forEach((u) => u()); unsubs = [];
   if (stopClipping) { stopClipping(); stopClipping = null; }
   if (stopTrends) { stopTrends(); stopTrends = null; }
+  if (stopMeta) { stopMeta(); stopMeta = null; }
   if (!user) { showAnswer(""); els.search.value = ""; skills = []; items = []; customTabs = []; show("login"); return; }
   // The rules are the gate: a read that is refused means this is not the owner.
   try {
@@ -148,7 +150,7 @@ function card(s) {
 }
 
 // The Clipping tab has its own view in place of the list.
-let stopClipping = null, stopTrends = null;
+let stopClipping = null, stopTrends = null, stopMeta = null;
 function render() {
   const digital = tab === "digital" && !els.app.hidden;
   $("digital").hidden = !digital;
@@ -165,6 +167,9 @@ function render() {
     return;
   }
   document.querySelector(".panel").prepend($("subtabs")); keepScroll();
+  // Marketing also shows the winning Meta ads finder above its notes.
+  $("meta-ads").hidden = tab !== "marketing";
+  if (tab === "marketing") stopMeta ||= startMetaAds(db, toast);
   // A question that has been asked stops filtering the list under its answer.
   const all = here(), typed = els.search.value.trim(), q = typed === asked ? "" : typed.toLowerCase();
   const types = [...new Set(all.map(typeOf))].sort(byType);
