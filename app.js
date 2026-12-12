@@ -88,9 +88,10 @@ function renderTabs() {
   if (inMoney) lastMoney = tab;
   const group = inAi ? AI_TABS : inMoney ? MONEY_TABS : null;
   const btn = (id, name, on, cls = "tab") => `<button class="${cls}${on ? " active" : ""}" role="tab" aria-selected="${on}" data-tab="${esc(id)}">${esc(name)}</button>`;
-  $("tabs").innerHTML = btn(lastAi, "AI", inAi) + btn(lastMoney, "Money Machines", inMoney) + all.filter(([id]) => !AI_TABS.includes(id) && !MONEY_TABS.includes(id)).map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+  const rest = all.filter(([id]) => !AI_TABS.includes(id) && !MONEY_TABS.includes(id) && id !== "digital");
+  $("tabs").innerHTML = btn("digital", "Digital products", tab === "digital") + btn(lastMoney, "Cash Machines", inMoney) + btn(lastAi, "AI", inAi) + rest.map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
   $("subtabs").hidden = !group;
-  $("subtabs").setAttribute("aria-label", inMoney ? "Money Machines" : "AI");
+  $("subtabs").setAttribute("aria-label", inMoney ? "Cash Machines" : "AI");
   $("subtabs").innerHTML = group ? group.map((id) => btn(id, all.find((t) => t[0] === id)[1], id === tab, "tab sub")).join("") : "";
 }
 
