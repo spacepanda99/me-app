@@ -194,3 +194,9 @@ a.btn { text-decoration: none; }
 .meta-days { font-size: 12px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
 .meta-days.hot { background: var(--brand); color: var(--brand-ink); }
 .meta-days.off { color: var(--muted); background: var(--bg); }
+
+/* Digital products: a small picture on each card, and the example picture inside */
+.product summary { align-items: center; }
+.product .thumb { width: 56px; height: 56px; object-fit: cover; object-position: top left; border-radius: 8px; border: 1px solid var(--line); flex: none; background: #fff; }
+.product .example { width: 100%; max-width: 720px; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+#digital .group { margin-top: 20px; }
