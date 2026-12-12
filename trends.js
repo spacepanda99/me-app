@@ -8,6 +8,16 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const KINDS = { digital: "Digital product", apparel: "Shirts and sweatshirts", physical: "Physical product", mixed: "Mixed" };
 const COLORS = { digital: "var(--brand)", apparel: "#c9822b", physical: "#4a78b5" };
 
+const WHERE = { tiktok: "TikTok", etsy: "Etsy", both: "TikTok + Etsy" };
+function memeSection(b) {
+  const feed = b.memeFeed || [], takes = b.memes || [], kym = b.kym || [];
+  if (!feed.length && !takes.length) return "";
+  return `<h3>Trending memes: jump on these</h3>
+    ${takes.length ? `<div class="picks">${takes.map((m) => `<article class="pick"><div class="pick-top"><span class="pick-kind">${esc(WHERE[m.where] || "")}</span></div><h4>${esc(m.format)}</h4><p>${esc(m.angle)}</p></article>`).join("")}</div>` : ""}
+    ${feed.length ? `<div class="memes">${feed.map((m) => `<a class="meme" href="${esc(m.link)}" target="_blank" rel="noopener"><img src="${esc(m.img)}" alt="${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer"><span>${esc(m.title)}</span><b>${Number(m.ups).toLocaleString("en-US")} ups · r/${esc(m.sub)}</b></a>`).join("")}</div>` : ""}
+    ${kym.length ? `<p class="muted kym">New on Know Your Meme: ${kym.map((k) => `<a href="${esc(k.link)}" target="_blank" rel="noopener">${esc(k.title)}</a>`).join(" · ")}</p>` : ""}`;
+}
+
 export function startTrends(db) {
   return onSnapshot(query(collection(db, "meapp", "main", "briefs"), orderBy("day", "desc"), limit(1)), (qs) => {
     const b = qs.docs[0]?.data();
@@ -18,6 +28,7 @@ export function startTrends(db) {
     $("trends-day").textContent = new Date(b.day + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + ` · from ${b.sources || 0} topics`;
     $("trends-body").innerHTML = `
       <p class="trend-headline">${esc(b.headline)}</p>
+      ${memeSection(b)}
       <h3>Top 3 ways to make money today</h3>
       <div class="picks">${(b.picks || []).map((p, i) => `<article class="pick">
         <div class="pick-top"><span class="pick-n">${i + 1}</span><span class="pick-kind">${esc(KINDS[p.kind] || p.kind)}${p.effort ? ` · ${esc(p.effort)} effort` : ""}</span></div>
