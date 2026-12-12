@@ -9,6 +9,19 @@ const KINDS = { digital: "Digital product", apparel: "Shirts and sweatshirts", p
 const COLORS = { digital: "var(--brand)", apparel: "#c9822b", physical: "#4a78b5" };
 
 const WHERE = { tiktok: "TikTok", etsy: "Etsy", both: "TikTok + Etsy" };
+const ST = { rising: ["Rising", "#2e9d5b"], sustaining: ["Sustaining", "var(--brand)"], building: ["Building", "#4a78b5"], new: ["New today", "#c9822b"], cooling: ["Cooling", "#8a8a8a"], fading: ["Fading", "#b5524a"] };
+function spark(line) {
+  const max = Math.max(...line, 1);
+  return '<span class="spark">' + line.map((v) => '<i style="height:' + Math.max(v ? 12 : 4, Math.round((v / max) * 100)) + '%"></i>').join("") + "</span>";
+}
+function trackSection(b) {
+  const tr = b.tracked || [];
+  if (!tr.length) return "";
+  const young = Math.max(...tr.map((x) => x.daysSeen)) < 3;
+  return `<h3>Which memes are lasting?</h3>
+    ${young ? '<p class="muted">Tracking started recently. Labels get sharper after a few days of history.</p>' : ""}
+    <div class="tracked">${tr.map((x) => { const [label, color] = ST[x.status] || ["", "#888"]; return `<div class="trk"><span class="trk-name">${esc(x.name)}</span><span class="trk-tag" style="background:${color}">${label}</span>${spark(x.line)}<span class="muted">${x.daysSeen} day${x.daysSeen === 1 ? "" : "s"}${x.ups ? " · " + Number(x.ups).toLocaleString("en-US") + " ups today" : ""}</span></div>`; }).join("")}</div>`;
+}
 function memeSection(b) {
   const feed = b.memeFeed || [], takes = b.memes || [], kym = b.kym || [];
   if (!feed.length && !takes.length) return "";
@@ -29,6 +42,7 @@ export function startTrends(db) {
     $("trends-body").innerHTML = `
       <p class="trend-headline">${esc(b.headline)}</p>
       ${memeSection(b)}
+      ${trackSection(b)}
       <h3>Top 3 ways to make money today</h3>
       <div class="picks">${(b.picks || []).map((p, i) => `<article class="pick">
         <div class="pick-top"><span class="pick-n">${i + 1}</span><span class="pick-kind">${esc(KINDS[p.kind] || p.kind)}${p.effort ? ` · ${esc(p.effort)} effort` : ""}</span></div>
