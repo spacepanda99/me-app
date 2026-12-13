@@ -41,13 +41,16 @@ const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"]
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
 const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
-// So do the money ideas, each on its own tab.
-const MONEY_TABS = ["digital", "mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints", "mm-settlements"];
-let lastAi = "skills", lastMoney = MONEY_TABS[0];
+// The money ideas sit under "Money": the Cash Machines (each its own tab) plus Work From Home.
+const CASH_TABS = ["digital", "mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints", "mm-settlements"];
+const MONEY_TABS = [...CASH_TABS, "work-from-home"];
+// Interest topics sit under "Topics".
+const TOPIC_TABS = ["golf", "osint", "wellness", "eco", "tv-movies", "downloading"];
+let lastAi = "skills", lastMoney = CASH_TABS[0], lastCash = CASH_TABS[0], lastTopic = TOPIC_TABS[0];
 // Rebuilding the tab rows resets their sideways scroll on a phone, so remember it and put it back.
-const scrollAt = { tabs: 0, subtabs: 0 };
-for (const id of ["tabs", "subtabs"]) $(id).addEventListener("scroll", (e) => { scrollAt[id] = e.target.scrollLeft; }, { passive: true });
-const keepScroll = () => { const put = () => { for (const id of ["tabs", "subtabs"]) $(id).scrollLeft = scrollAt[id]; }; put(); requestAnimationFrame(put); };
+const scrollAt = { tabs: 0, subtabs: 0, subtabs2: 0 };
+for (const id of ["tabs", "subtabs", "subtabs2"]) $(id).addEventListener("scroll", (e) => { scrollAt[id] = e.target.scrollLeft; }, { passive: true });
+const keepScroll = () => { const put = () => { for (const id of ["tabs", "subtabs", "subtabs2"]) $(id).scrollLeft = scrollAt[id]; }; put(); requestAnimationFrame(put); };
 const isSkills = () => tab === "skills";
 const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
 const noun = () => (isSkills() ? "skill" : "item");
@@ -91,16 +94,26 @@ onAuthStateChanged(auth, async (user) => {
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function renderTabs() {
-  const all = allTabs(), inAi = AI_TABS.includes(tab), inMoney = MONEY_TABS.includes(tab);
+  const all = allTabs(), inAi = AI_TABS.includes(tab), inMoney = MONEY_TABS.includes(tab), inCash = CASH_TABS.includes(tab), inTopic = TOPIC_TABS.includes(tab);
   if (inAi) lastAi = tab;
   if (inMoney) lastMoney = tab;
-  const group = inAi ? AI_TABS : inMoney ? MONEY_TABS : null;
-  const btn = (id, name, on, cls = "tab") => `<button class="${cls}${on ? " active" : ""}" role="tab" aria-selected="${on}" data-tab="${esc(id)}">${esc(name)}</button>`;
-  const rest = all.filter(([id]) => !AI_TABS.includes(id) && !MONEY_TABS.includes(id));
-  $("tabs").innerHTML = btn(lastMoney, "Cash Machines", inMoney) + btn(lastAi, "AI", inAi) + rest.map(([id, name]) => btn(id, name, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
-  $("subtabs").hidden = !group;
-  $("subtabs").setAttribute("aria-label", inMoney ? "Cash Machines" : "AI");
-  $("subtabs").innerHTML = group ? group.map((id) => btn(id, all.find((t) => t[0] === id)[1], id === tab, "tab sub")).join("") : "";
+  if (inCash) lastCash = tab;
+  if (inTopic) lastTopic = tab;
+  const name = (id) => all.find((t) => t[0] === id)[1];
+  const btn = (id, label, on, cls = "tab") => `<button class="${cls}${on ? " active" : ""}" role="tab" aria-selected="${on}" data-tab="${esc(id)}">${esc(label)}</button>`;
+  const grouped = [...AI_TABS, ...MONEY_TABS, ...TOPIC_TABS];
+  const rest = all.filter(([id]) => !grouped.includes(id));
+  $("tabs").innerHTML = btn(lastMoney, "Money", inMoney) + btn(lastAi, "AI", inAi) + btn(lastTopic, "Topics", inTopic) + rest.map(([id, n]) => btn(id, n, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+  let row = "";
+  if (inAi) row = AI_TABS.map((id) => btn(id, name(id), id === tab, "tab sub")).join("");
+  else if (inMoney) row = btn(lastCash, "Cash Machines", inCash, "tab sub") + btn("work-from-home", name("work-from-home"), tab === "work-from-home", "tab sub");
+  else if (inTopic) row = TOPIC_TABS.map((id) => btn(id, name(id), id === tab, "tab sub")).join("");
+  $("subnav").hidden = !row;
+  $("subtabs").hidden = !row;
+  $("subtabs").setAttribute("aria-label", inMoney ? "Money" : inTopic ? "Topics" : "AI");
+  $("subtabs").innerHTML = row;
+  $("subtabs2").hidden = !inCash;
+  $("subtabs2").innerHTML = inCash ? CASH_TABS.map((id) => btn(id, name(id), id === tab, "tab sub")).join("") : "";
   keepScroll();
 }
 
@@ -168,26 +181,26 @@ function render() {
   const settlements = tab === "mm-settlements" && !els.app.hidden;
   $("settlements").hidden = !settlements;
   if (settlements) {
-    $("settlements").prepend($("subtabs")); keepScroll();
+    $("settlements").prepend($("subnav")); keepScroll();
     for (const el of [document.querySelector(".panel"), $("digital"), $("trends"), $("clipping")]) el.hidden = true;
     stopCa ||= startSettlements(db, toast);
     return;
   }
   const digital = tab === "digital" && !els.app.hidden;
   $("digital").hidden = !digital;
-  if (digital) { $("digital").prepend($("subtabs")); keepScroll(); document.querySelector(".panel").hidden = true; $("clipping").hidden = true; $("trends").hidden = true; return; }
+  if (digital) { $("digital").prepend($("subnav")); keepScroll(); document.querySelector(".panel").hidden = true; $("clipping").hidden = true; $("trends").hidden = true; return; }
   const trends = tab === "trends" && !els.app.hidden;
   $("trends").hidden = !trends;
-  if (trends) { $("trends").prepend($("subtabs")); keepScroll(); document.querySelector(".panel").hidden = true; $("clipping").hidden = true; stopTrends ||= startTrends(db); return; }
+  if (trends) { $("trends").prepend($("subnav")); keepScroll(); document.querySelector(".panel").hidden = true; $("clipping").hidden = true; stopTrends ||= startTrends(db); return; }
   const clipping = tab === "mm-clipping" && !els.app.hidden;
   document.querySelector(".panel").hidden = clipping;
   $("clipping").hidden = !clipping;
   if (clipping) {
-    $("clipping").prepend($("subtabs")); keepScroll();
+    $("clipping").prepend($("subnav")); keepScroll();
     stopClipping ||= startClipping(db, toast);
     return;
   }
-  document.querySelector(".panel").prepend($("subtabs")); keepScroll();
+  document.querySelector(".panel").prepend($("subnav")); keepScroll();
   // Marketing also shows the winning Meta ads finder above its notes.
   $("meta-ads").hidden = tab !== "marketing";
   if (tab === "marketing") stopMeta ||= startMetaAds(db, toast);
@@ -247,6 +260,7 @@ async function pickTab(e) {
 }
 $("tabs").addEventListener("click", pickTab);
 $("subtabs").addEventListener("click", pickTab);
+$("subtabs2").addEventListener("click", pickTab);
 
 function openDialog(entry) {
   editingId = entry ? entry.id : null;

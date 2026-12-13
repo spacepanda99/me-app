@@ -95,8 +95,10 @@ dialog textarea { resize: vertical; font-family: ui-monospace, Consolas, monospa
   .tab { white-space: nowrap; }
   #signout { margin-left: auto; }
 }
-.subtabs { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.subtabs[hidden] { display: none; }
+.subnav { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.subnav[hidden], .subtabs[hidden] { display: none; }
+.subtabs2 { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.subtabs2 .tab { font-size: 14px; padding: 6px 12px; }
 @media (max-width: 640px) { .subtabs { order: 0; flex: none; } }
 
 .searchbar { max-width: 1100px; margin: 0 auto; padding: 18px 20px 0; }
