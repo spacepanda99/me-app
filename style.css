@@ -219,3 +219,5 @@ a.btn { text-decoration: none; }
 .ca-q { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ca-q > span:first-child { flex: 1; min-width: 180px; }
 .ca-yn { display: flex; gap: 6px; }
+
+.ca-ask { display: grid; gap: 8px; background: var(--brand-soft); border-radius: 10px; padding: 12px; font-size: 14px; }
