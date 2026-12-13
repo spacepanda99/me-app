@@ -8,6 +8,7 @@ import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, addDoc, upda
 import { startClipping } from "./clipping.js";
 import { startTrends } from "./trends.js";
 import { startMetaAds } from "./metaads.js";
+import { startSettlements } from "./settlements.js";
 
 // Public web config (not a secret: access is enforced by the rules).
 const app = initializeApp({
@@ -66,6 +67,7 @@ onAuthStateChanged(auth, async (user) => {
   if (stopClipping) { stopClipping(); stopClipping = null; }
   if (stopTrends) { stopTrends(); stopTrends = null; }
   if (stopMeta) { stopMeta(); stopMeta = null; }
+  if (stopCa) { stopCa(); stopCa = null; }
   if (!user) { showAnswer(""); els.search.value = ""; skills = []; items = []; customTabs = []; show("login"); return; }
   // The rules are the gate: a read that is refused means this is not the owner.
   try {
@@ -150,8 +152,17 @@ function card(s) {
 }
 
 // The Clipping tab has its own view in place of the list.
-let stopClipping = null, stopTrends = null, stopMeta = null;
+let stopClipping = null, stopTrends = null, stopMeta = null, stopCa = null;
 function render() {
+  // The settlement tracker is its own view too.
+  const settlements = tab === "mm-settlements" && !els.app.hidden;
+  $("settlements").hidden = !settlements;
+  if (settlements) {
+    $("settlements").prepend($("subtabs")); keepScroll();
+    for (const el of [document.querySelector(".panel"), $("digital"), $("trends"), $("clipping")]) el.hidden = true;
+    stopCa ||= startSettlements(db, toast);
+    return;
+  }
   const digital = tab === "digital" && !els.app.hidden;
   $("digital").hidden = !digital;
   if (digital) { $("digital").prepend($("subtabs")); keepScroll(); document.querySelector(".panel").hidden = true; $("clipping").hidden = true; $("trends").hidden = true; return; }
