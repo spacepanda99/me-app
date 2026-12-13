@@ -112,9 +112,9 @@ function renderTabs() {
   if (inTopic) lastTopic = tab;
   const name = (id) => all.find((t) => t[0] === id)[1];
   const btn = (id, label, on, cls = "tab") => `<button class="${cls}${on ? " active" : ""}" role="tab" aria-selected="${on}" data-tab="${esc(id)}">${esc(label)}</button>`;
-  const grouped = [...AI_TABS, ...MONEY_TABS, ...TOPIC_TABS];
+  const grouped = [...AI_TABS, ...MONEY_TABS, ...TOPIC_TABS, "trends"];
   const rest = all.filter(([id]) => !grouped.includes(id));
-  $("tabs").innerHTML = btn(lastMoney, "Money", inMoney) + btn(lastAi, "AI", inAi) + btn(lastTopic, "Topics", inTopic) + rest.map(([id, n]) => btn(id, n, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
+  $("tabs").innerHTML = btn(lastMoney, "Money", inMoney) + btn("trends", name("trends"), tab === "trends") + btn(lastAi, "AI", inAi) + btn(lastTopic, "Topics", inTopic) + rest.map(([id, n]) => btn(id, n, id === tab)).join("") + '<button class="tab tab-add" type="button" data-add>+ Tab</button>';
   let row = "";
   if (inAi) row = AI_TABS.map((id) => btn(id, name(id), id === tab, "tab sub")).join("");
   else if (inMoney) row = btn(lastCash, "Cash Machines", inCash, "tab sub") + btn("work-from-home", name("work-from-home"), tab === "work-from-home", "tab sub");
