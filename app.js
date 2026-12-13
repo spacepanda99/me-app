@@ -37,12 +37,23 @@ const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
 let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = localStorage.getItem("meapp-tab") || "digital", typeFilter = null;
 const openIds = new Set();
-const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"], ["mm-clipping", "Clipping"], ["mm-etsy", "Etsy Products"], ["mm-hail", "Hail Roofs"], ["mm-opening", "Opening Soon"], ["mm-truckers", "New Truckers"], ["mm-settlements", "Settlements"], ["mm-complaints", "Complaint Miner"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"], ["trends", "Trends"], ["digital", "Digital products"]];
+const BASE_TABS = [["skills", "Claude Skills"], ["mm-clipping", "Clipping"], ["mm-settlements", "Settlements"], ["mm-build", "To Build"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"], ["trends", "Trends"], ["digital", "Digital products"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
 const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
 // The money ideas sit under "Money": the Cash Machines (each its own tab) plus Work From Home.
-const CASH_TABS = ["digital", "mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints", "mm-settlements"];
+const CASH_TABS = ["digital", "mm-settlements", "mm-clipping", "mm-build"];
+// Money ideas not built yet: one "To Build" tab lists them, each with its saved notes.
+const BUILD = [
+  ["mm-leads", "Contractor Leads", "Weekly lead lists for contractors, built from public building permits and sold by trade and city."],
+  ["mm-etsy", "Etsy Products", "Products to make and sell on Etsy."],
+  ["mm-hail", "Hail Roofs", "Roofs in areas hit by recent hail storms, as leads for roofers."],
+  ["mm-opening", "Opening Soon", "Businesses about to open, to reach before they launch."],
+  ["mm-truckers", "New Truckers", "Newly registered trucking companies, to reach while they are starting out."],
+  ["mm-complaints", "Complaint Miner", "Complaints people keep making about a brand, to spot room for a better competitor."]
+];
+const BUILD_IDS = BUILD.map(([id]) => id);
+if (BUILD_IDS.includes(tab)) tab = "mm-build";
 const MONEY_TABS = [...CASH_TABS, "work-from-home"];
 // Interest topics sit under "Topics".
 const TOPIC_TABS = ["golf", "osint", "wellness", "eco", "tv-movies", "downloading"];
@@ -52,7 +63,7 @@ const scrollAt = { tabs: 0, subtabs: 0, subtabs2: 0 };
 for (const id of ["tabs", "subtabs", "subtabs2"]) $(id).addEventListener("scroll", (e) => { scrollAt[id] = e.target.scrollLeft; }, { passive: true });
 const keepScroll = () => { const put = () => { for (const id of ["tabs", "subtabs", "subtabs2"]) $(id).scrollLeft = scrollAt[id]; }; put(); requestAnimationFrame(put); };
 const isSkills = () => tab === "skills";
-const here = () => (isSkills() ? skills : items.filter((i) => i.tab === tab));
+const here = () => (isSkills() ? skills : tab === "mm-build" ? items.filter((i) => BUILD_IDS.includes(i.tab)) : items.filter((i) => i.tab === tab));
 const noun = () => (isSkills() ? "skill" : "item");
 
 function toast(text) { const t = $("toast"); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); }
@@ -174,6 +185,25 @@ function card(s) {
     </details>`;
 }
 
+// To Build: one collapsed card per idea, with its description and saved notes inside.
+function renderBuild() {
+  const all = here(), q = els.search.value.trim().toLowerCase();
+  const notesOf = (id) => all.filter((s) => s.tab === id);
+  const text = (s) => [s.name, s.summary, s.type, s.location, s.notes, (s.tags || []).join(" ")].join(" ");
+  const ideas = BUILD.filter(([id, name, desc]) => !q || [name, desc, ...notesOf(id).map(text)].join(" ").toLowerCase().includes(q));
+  $("panel-title").textContent = "To Build";
+  els.count.textContent = `${BUILD.length} ideas${ideas.length < BUILD.length ? `, ${ideas.length} shown` : ""}`;
+  els.empty.hidden = true;
+  $("types").innerHTML = "";
+  els.grid.innerHTML = ideas.map(([id, name, desc]) => {
+    const notes = notesOf(id), key = "idea-" + id;
+    return `<details class="skill idea" data-id="${esc(key)}"${openIds.has(key) ? " open" : ""}>
+      <summary>${esc(name)} <span class="muted">${notes.length} note${notes.length === 1 ? "" : "s"}</span></summary>
+      <div class="body"><p>${esc(desc)}</p>${notes.length ? `<div class="skill-grid">${notes.map(card).join("")}</div>` : ""}</div>
+    </details>`;
+  }).join("") || `<p class="muted">Nothing matches.</p>`;
+}
+
 // The Clipping tab has its own view in place of the list.
 let stopClipping = null, stopTrends = null, stopMeta = null, stopCa = null;
 function render() {
@@ -204,6 +234,8 @@ function render() {
   // Marketing also shows the winning Meta ads finder above its notes.
   $("meta-ads").hidden = tab !== "marketing";
   if (tab === "marketing") stopMeta ||= startMetaAds(db, toast);
+  $("add-skill").hidden = tab === "mm-build";
+  if (tab === "mm-build") return renderBuild();
   // A question that has been asked stops filtering the list under its answer.
   const all = here(), typed = els.search.value.trim(), q = typed === asked ? "" : typed.toLowerCase();
   const types = [...new Set(all.map(typeOf))].sort(byType);
@@ -285,7 +317,7 @@ els.form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = els.form.elements;
   const data = { name: f.name.value.trim(), type: f.type.value.trim(), summary: f.summary.value.trim(), location: f.location.value.trim(), notes: f.notes.value, tags: f.tags.value.split(",").map((t) => t.trim()).filter(Boolean), updatedAt: serverTimestamp() };
-  if (!isSkills()) data.tab = tab;
+  if (!isSkills() && !editingId) data.tab = tab;
   if (!data.name) return;
   try {
     if (editingId) await updateDoc(doc(db, ...pathFor(), editingId), data);

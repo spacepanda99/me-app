@@ -50,7 +50,9 @@ input, textarea { font: inherit; color: var(--ink); background: var(--card); bor
 .skill summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 15px; list-style: none; display: flex; gap: 10px; align-items: baseline; border-radius: var(--radius); overflow-wrap: anywhere; }
 .skill summary::-webkit-details-marker { display: none; }
 .skill summary::before { content: "›"; color: var(--muted); font-size: 18px; line-height: 1; display: inline-block; transition: transform .15s; }
-.skill[open] summary::before { transform: rotate(90deg); }
+.skill[open] > summary::before { transform: rotate(90deg); }
+.idea .skill { box-shadow: none; }
+.idea summary .muted { font-weight: 400; font-size: 13px; }
 .skill .body { padding: 0 16px 14px 34px; display: grid; gap: 10px; }
 .skill p { margin: 0; color: var(--muted); font-size: 14px; max-width: 75ch; }
 .skill .notes { white-space: pre-wrap; overflow-wrap: anywhere; }
