@@ -136,6 +136,15 @@ async function copyFrom(e) {
   catch { toast("Couldn't copy."); }
 }
 
+// TikTok notes (2026-12-13): the real sources to build from, and what the top comments add.
+function sourcesHtml(s) {
+  const links = (s.links || []).filter((l) => /^https?:\/\//i.test(l.url || ""));
+  let h = "";
+  if (links.length) h += `<p class="notes"><b>Sources</b></p><ul class="sources">${links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.title || l.url)}</a>${l.why ? ` – ${esc(l.why)}` : ""}</li>`).join("")}</ul>`;
+  if ((s.comments || []).length) h += `<p class="notes"><b>From the comments</b></p><ul class="sources">${s.comments.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`;
+  return h;
+}
+
 function card(s) {
   const link = /^https?:\/\//i.test(s.location || "");
   return `<details class="skill" data-id="${esc(s.id)}"${openIds.has(s.id) ? " open" : ""}>
@@ -145,6 +154,7 @@ function card(s) {
         ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
         ${s.notes ? `<p class="notes">${esc(s.notes)}</p>` : ""}
         ${(s.tags || []).length ? `<div class="tags">${s.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+        ${sourcesHtml(s)}
         ${!link && s.location ? `<code>${esc(s.location)}</code>` : ""}
         <div class="row">${link ? `<a class="open" href="${esc(s.location)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>` : ""}<button type="button" class="edit">Edit</button></div>
       </div>
