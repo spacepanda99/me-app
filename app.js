@@ -36,12 +36,12 @@ const $ = (id) => document.getElementById(id);
 const els = { login: $("login"), app: $("app"), msg: $("login-msg"), grid: $("skills"), empty: $("skills-empty"), count: $("skill-count"), search: $("search"), dialog: $("skill-dialog"), form: $("skill-form") };
 let skills = [], items = [], customTabs = [], unsubs = [], editingId = null, tab = localStorage.getItem("meapp-tab") || "digital", typeFilter = null;
 const openIds = new Set();
-const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"], ["mm-clipping", "Clipping"], ["mm-etsy", "Etsy Products"], ["mm-hail", "Hail Roofs"], ["mm-opening", "Opening Soon"], ["mm-truckers", "New Truckers"], ["mm-complaints", "Complaint Miner"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"], ["trends", "Trends"], ["digital", "Digital products"]];
+const BASE_TABS = [["skills", "Claude Skills"], ["mm-leads", "Contractor Leads"], ["mm-clipping", "Clipping"], ["mm-etsy", "Etsy Products"], ["mm-hail", "Hail Roofs"], ["mm-opening", "Opening Soon"], ["mm-truckers", "New Truckers"], ["mm-settlements", "Settlements"], ["mm-complaints", "Complaint Miner"], ["work-from-home", "Work From Home"], ["marketing", "Marketing"], ["eco", "Eco"], ["wellness", "Wellness"], ["golf", "Golf"], ["tv-movies", "TV & Movies"], ["downloading", "Downloading"], ["osint", "OSINT"], ["ai-coding", "AI Coding"], ["web-design", "Web Design"], ["ai-video", "AI Video"], ["ai-video-editing", "Video Editing"], ["ai-money", "AI Money"], ["trends", "Trends"], ["digital", "Digital products"]];
 const allTabs = () => [...BASE_TABS, ...customTabs.map((t) => [t.id, t.name])];
 // The AI tabs sit together under one top-level "AI" link.
 const AI_TABS = ["skills", "ai-coding", "web-design", "ai-video", "ai-video-editing", "ai-money"];
 // So do the money ideas, each on its own tab.
-const MONEY_TABS = ["digital", "mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints"];
+const MONEY_TABS = ["digital", "mm-leads", "mm-clipping", "mm-etsy", "mm-hail", "mm-opening", "mm-truckers", "mm-complaints", "mm-settlements"];
 let lastAi = "skills", lastMoney = MONEY_TABS[0];
 // Rebuilding the tab rows resets their sideways scroll on a phone, so remember it and put it back.
 const scrollAt = { tabs: 0, subtabs: 0 };
